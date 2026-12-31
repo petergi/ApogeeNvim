@@ -9,7 +9,7 @@ the headings lead to upstream repositories.
 - **Inactive** includes disabled plugins, optional clients and skipped packs.
 - **Missing** means an active specification has no plugin installation yet.
 
-The inventory covers all 88 pins from the starting lockfile plus the optional
+The inventory covers all 89 pins from the distribution lockfile plus the optional
 goctl integration. A pin alone does not activate a plugin. The Codex terminal
 is [local code](../lua/codex_term.lua), so it has no separate plugin pin.
 For external executables such as Delve or Black see [Mason tools](MASON.md).
@@ -477,6 +477,14 @@ Supplies completion candidates for debugger expressions. Available values depend
 **Try** `Inspect a paused session`
 
 **Setup** Library · on demand
+
+### [venv-selector.nvim](https://github.com/linux-cultist/venv-selector.nvim)
+
+Finds Python environments with fd and activates the selected interpreter for the project. Open a Python file, choose an environment and start a new terminal for its shell settings.
+
+**Try** `Space l v`
+
+**Setup** Language · [Python](languages/PYTHON.md) · requires fd or fdfind · Python files or VenvSelect
 
 ### [nvim-dap-python](https://github.com/mfussenegger/nvim-dap-python)
 

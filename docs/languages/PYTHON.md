@@ -16,6 +16,17 @@ the same interpreter. If you change environments, reopen Neovim from the
 new shell. Activating an environment in an already open F7 terminal only
 affects that shell.
 
+## Pick an environment inside ApogeeNvim
+
+With the Python environment and [fd](../INSTALLATION.md#optional-tools)
+installed, open a Python file and press **Space l v** or run `:VenvSelect`.
+Choose the project's interpreter and press **Enter**. The picker remembers
+the environment for the project. New terminal sessions inherit the choice.
+An existing terminal keeps its previous shell environment.
+
+If the picker is missing after installing fd, restart ApogeeNvim so
+the Python pack can load it. Shell activation still works without fd.
+
 ## In the editor
 
 - **Run** a script from the activated shell, for example `python main.py`.

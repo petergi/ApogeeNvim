@@ -33,6 +33,8 @@ selected mapping. Buffer-specific keys appear when their plugins attach.
 | --- | --- |
 | Space f f / Space e | Find a file / toggle the file explorer |
 | Space g g / F7 | Open LazyGit / toggle the terminal |
+| Space l v | Choose a [Python environment](languages/PYTHON.md) with fd installed |
+| Space t t | Toggle the system monitor with bottom installed |
 | Ctrl-n | Add the next occurrence to a multi-cursor selection |
 | `Space f w` / `Space f b` | Search project text / switch open files |
 | `gd` / `Ctrl-o` | Go to a definition / jump back |
