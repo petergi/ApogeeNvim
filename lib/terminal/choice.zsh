@@ -17,8 +17,9 @@ fi
 choice_screen() {
   local i first last limit label
   measure 70
-  frame=("")
-  if ((rows >= 21 && cols >= 54)); then
+  frame=()
+  [[ $screen_mode == inline ]] || frame+=("")
+  if [[ $screen_mode == full ]] && ((rows >= 21 && cols >= 54)); then
     frame+=("    $accent✦$off  ${bold}A P O G E E$off   ${dim}N V I M$off" "")
   fi
   box_top "$title" ""

@@ -4,7 +4,7 @@ source "${0:A:h}/choice.zsh" || exit 1
 title="Workspace"
 labels=("Launch ApogeeNvim" "Orbit" "Environments" "Health" "Customize" "Backups" "Check for updates" "Documentation")
 details=("Open the editor in this directory" "Switch, clone or inspect a profile" "Review active language packs" "Check the installation and runtime dependencies" "Choose components and review changes" "List recovery snapshots" "Query the configured release source" "Open the getting started guide")
-open_screen || exit 1
+open_screen "${1-full}" || exit 1
 choose || exit 0
 close_screen || exit 1
 case $answer in

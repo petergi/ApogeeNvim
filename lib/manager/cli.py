@@ -13,7 +13,7 @@ from common import ROOT, Error, locked
 HELP = """ApogeeNvim · isolated Neovim profiles
 
   apogee [files...]           Open the editor. Use -- before a reserved filename.
-  apogee menu                 Browse management actions
+  apogee menu [--inline]      Browse actions here or on a full screen
   apogee install              Set up or customize this checkout
   apogee doctor               Inspect links, prerequisites and tools
   apogee repair               Recreate missing links without replacing files
@@ -47,10 +47,10 @@ def dispatch(cmd, args):
     if cmd in ("help", "--help", "-h"):
         print(HELP)
     elif cmd == "menu":
-        if args:
-            print("Usage: apogee menu")
-            return int(args != ["--help"])
-        terminal("menu")
+        if args and args != ["--inline"]:
+            print("Usage: apogee menu [--inline]")
+            return int(args not in (["--help"], ["-h"]))
+        terminal("menu", "inline" if args else "full")
     elif cmd == "orbit":
         import orbit
 

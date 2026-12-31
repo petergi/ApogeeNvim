@@ -211,3 +211,8 @@ exit "${EDITOR_STATUS:-0}" """,
         self.assertIn("manual (this run)", plan)
         self.assertIn("preview", plan)
         self.assertFalse(self.launcher.exists())
+
+    def test_inline_menu_needs_a_terminal(self):
+        self.assertIn("--inline", self.invoke("menu", "--help"))
+        self.assertIn("terminal", self.invoke("menu", "--inline", ok=False))
+        self.assertIn("Usage", self.invoke("menu", "--unknown", ok=False))

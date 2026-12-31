@@ -1,7 +1,7 @@
 # Lyra
 
 This directory bundles the runtime modules of
-[Lyra](https://github.com/petergi/lyra-zsh) version 0.1.2.
+[Lyra](https://github.com/petergi/lyra-zsh) version 0.2.0.
 See [VERSION](VERSION) and [LICENSE](LICENSE).
 
 ApogeeNvim sources the bundled copy from its own checkout. No dotfiles
