@@ -42,6 +42,13 @@ local function check()
     local out = vim.fn.system { package, "*/15 * * * *" }
     assert(vim.v.shell_error == 0 and out:find "Every 15 minutes", "Cron example failed")
   end
+
+  local dashboard = require("snacks").dashboard()
+  local apogee = vim.trim(vim.fn.readfile(root .. "/VERSION")[1])
+  local lines = vim.api.nvim_buf_get_lines(dashboard.buf, 0, -1, false)
+  local versions = ("Nvim v%s  ·  AstroNvim %s"):format(tostring(vim.version()), require("astronvim").version())
+  assert(table.concat(lines, "\n"):find("  v" .. apogee, 1, true), "Missing ApogeeNvim version")
+  assert(vim.tbl_contains(vim.tbl_map(vim.trim, lines), versions), "Missing editor versions")
   print(("Verified %d plugin entries, %d installed tools and four language guides"):format(#entries, #tools))
 end
 

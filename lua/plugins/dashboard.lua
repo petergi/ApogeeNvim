@@ -1,6 +1,40 @@
 -- ApogeeNvim's start screen and discovery menus share the same actions.
 local function guides() return require "apogee.guides" end
 
+local logo = {
+  [[    ___    ____  ____  __________________]],
+  [[   /   |  / __ \/ __ \/ ____/ ____/ ____/]],
+  [[  / /| | / /_/ / / / / / __/ __/ / __/]],
+  [[ / ___ |/ ____/ /_/ / /_/ / /___/ /___]],
+  [[/_/  |_/_/    \____/\____/_____/_____/]],
+}
+
+-- Resolve the running profile's versions only when the dashboard is drawn.
+local function header()
+  local file = vim.fs.joinpath(vim.fn.stdpath "config", "VERSION")
+  local ok, lines = pcall(vim.fn.readfile, file, "", 1)
+  local version = ok and vim.trim(lines[1] or "") or ""
+  local apogee = version ~= "" and "v" .. version or "unknown"
+  local astro = require("astronvim").version() or "unknown"
+
+  -- Snacks centers each row independently. Keep the same width across the
+  -- slanted letters and balance the version on the middle row with a left inset.
+  local rows = vim.tbl_map(function(line) return line .. (" "):rep(#logo[1] - #line) end, logo)
+  rows[3] = (" "):rep(#apogee) .. rows[3]
+  return {
+    align = "center",
+    padding = 1,
+    text = {
+      { table.concat(rows, "\n", 1, 3), hl = "header" },
+      { apogee, hl = "Comment" },
+      { "\n" .. table.concat(rows, "\n", 4) .. "\nNvim ", hl = "header" },
+      { "v" .. tostring(vim.version()), hl = "Comment" },
+      { "  ·  AstroNvim ", hl = "header" },
+      { astro, hl = "Comment" },
+    },
+  }
+end
+
 local entries = {
   { "m", "pt", "Mason tools", "Package", function() guides().tools() end },
   { "p", "pe", "Plugin explorer", "List", function() guides().plugins() end },
@@ -39,13 +73,6 @@ return {
     "folke/snacks.nvim",
     opts = function(_, opts)
       local dashboard = opts.dashboard
-      dashboard.preset.header = [[
-      .                 *           .
-       ___   ___  ___   ___ ___ ___
-      / _ | / _ \/ _ \ / __/ __/ __/
-     / __ |/ ___/ // // (_ / _// _/
-    /_/ |_/_/   \___/ \___/___/___/
-           N V I M   ·   AstroNvim]]
       local extra = {}
       for _, entry in ipairs(entries) do
         table.insert(extra, {
@@ -57,8 +84,8 @@ return {
       end
       require("astrocore").list_insert_unique(dashboard.preset.keys, extra)
       -- Make room for all the tools in a 24-line terminal.
-      for _, section in ipairs(dashboard.sections) do
-        if section.section == "header" then section.padding = 1 end
+      for i, section in ipairs(dashboard.sections) do
+        if section.section == "header" then dashboard.sections[i] = header end
         if section.section == "keys" then
           section.gap, section.padding = 0, 1
         end
