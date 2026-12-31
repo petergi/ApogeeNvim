@@ -1,0 +1,117 @@
+#!/bin/sh
+# Download one reviewed checkout. Package and editor choices belong to bin/install.
+set -eu
+
+usage() {
+  cat <<'HELP'
+Usage: bootstrap --source REPOSITORY [--dest NEW_DIRECTORY]
+                 [--revision TAG_OR_FULL_SHA] [--dry-run] [--yes]
+                 [-- INSTALLER_OPTIONS...]
+
+Use a trusted local Git directory, HTTPS URL or git@host:path.
+--yes trusts the selected checkout to run bin/install. It does not approve
+the installer's own prompts. Prefer a reviewed full commit ID.
+--homebrew shows the optional macOS setup instructions and exits.
+HELP
+}
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+
+homebrew_help() {
+  printf '%s\n' \
+    'Homebrew is optional. Review the official macOS installer at https://brew.sh/' \
+    'For a graphical installation, follow the .pkg link on that page.' \
+    'Open a new shell after installation. If still needed, review this command:' \
+    '  brew install git zsh python' \
+    'No package manager, package or remote script was installed or run.'
+}
+
+source_repo=
+dest=${XDG_DATA_HOME:-"$HOME/.local/share"}/apogee/source
+revision=HEAD
+dry=false
+yes=false
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --source|--dest|--revision)
+      if [ "$#" -lt 2 ] || [ -z "$2" ]; then fail "$1 needs a value."; fi
+      case "$1" in
+        --source) source_repo=$2 ;;
+        --dest) dest=$2 ;;
+        --revision) revision=$2 ;;
+      esac
+      shift 2 ;;
+    --dry-run) dry=true; shift ;;
+    --yes) yes=true; shift ;;
+    --homebrew) homebrew_help; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; break ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
+for arg in "$@"; do [ "$arg" != --dry-run ] || dry=true; done
+[ -n "$source_repo" ] || fail 'Specify the trusted Git repository with --source.'
+for value in "$source_repo" "$dest" "$revision" "$@"; do
+  case "$value" in *[[:cntrl:]]*) fail 'Control characters in arguments are unsupported.' ;; esac
+done
+case "$source_repo" in
+  https://*@*|*'?'*|*'#'*|-*) fail 'Use a repository without credentials or query parameters.' ;;
+  https://*|git@*:* ) ;;
+  *) [ -d "$source_repo" ] || fail 'Provide an existing Git directory or a supported URL.'
+     source_repo=$(CDPATH='' cd -P "$source_repo" && pwd) ;;
+esac
+case "$dest" in /*) ;; *) dest=$PWD/$dest ;; esac
+if [ -e "$dest" ] || [ -L "$dest" ]; then fail "Destination is occupied: $dest"; fi
+if [ "$revision" != HEAD ]; then
+  printf '%s\n' "$revision" | LC_ALL=C grep -Eq '^(v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?|[0-9a-fA-F]{40})$' ||
+    fail 'Use a vX.Y.Z tag or a full 40-character commit ID.'
+fi
+
+if [ "$(uname -s)" = Darwin ] && ! command -v brew >/dev/null 2>&1; then
+  printf '%s\n' 'Optional Homebrew setup instructions are available with --homebrew.'
+fi
+missing=
+for tool in git zsh; do
+  command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+done
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
+  missing="$missing python3(3.9+)"
+fi
+[ -z "$missing" ] || fail "Missing prerequisites:$missing. Install them before continuing."
+
+printf 'Source     %s\nRevision   %s\nNew path   %s\n' "$source_repo" "$revision" "$dest"
+printf 'Run        %s/bin/install\n' "$dest"
+for arg in "$@"; do printf 'Argument   %s\n' "$arg"; done
+if "$dry"; then
+  printf '%s\n' 'Preview only. No connection, download or installation.'
+  exit 0
+fi
+
+# A new directory and an isolated Git environment protect any calling repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_TEMPLATE_DIR
+old_umask=$(umask)
+umask 077
+mkdir -p "$(dirname "$dest")"
+mkdir "$dest" || fail 'Could not reserve a fresh destination.'
+checkout_git() { GIT_ALLOW_PROTOCOL=https:ssh:file git -c core.hooksPath=/dev/null -C "$dest" "$@"; }
+checkout_git init --quiet
+checkout_git remote add origin "$source_repo"
+checkout_git fetch --quiet --depth=1 --no-tags origin "$revision"
+commit=$(checkout_git rev-parse --verify 'FETCH_HEAD^{commit}')
+case "$revision" in
+  HEAD|v*) ;;
+  *) [ "$commit" = "$(printf '%s' "$revision" | tr 'A-F' 'a-f')" ] || fail 'Commit ID mismatch.' ;;
+esac
+checkout_git checkout --quiet --detach "$commit"
+for file in bin bin/install bin/apogee init.lua lib lib/manager lib/manager/cli.py; do
+  if [ ! -e "$dest/$file" ] || [ -L "$dest/$file" ]; then fail "Incomplete checkout. Review $dest."; fi
+done
+if [ ! -f "$dest/bin/install" ] || [ ! -x "$dest/bin/install" ]; then fail 'Missing executable installer.'; fi
+printf 'Fetched    %s\n' "$commit"
+if ! "$yes"; then
+  [ -t 0 ] || fail 'To run the reviewed installer, start bin/install from the checkout in a terminal.'
+  printf 'Run the installer from this checkout? [y/N] '
+  read -r answer || exit 0
+  case "$answer" in y|Y|yes|YES) ;; *) printf '%s\n' 'Checkout kept. No installer was run.'; exit 0 ;; esac
+fi
+umask "$old_umask"
+exec "$dest/bin/install" "$@"

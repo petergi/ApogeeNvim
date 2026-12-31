@@ -1,0 +1,111 @@
+# ApogeeNvim
+
+An [AstroNvim](https://github.com/AstroNvim/AstroNvim) v7 distribution for
+Neovim 0.13. Search for a task, see which plugin or program handles it, and
+open the matching instructions without leaving your file.
+
+![ApogeeNvim start screen with Orbit and guide shortcuts](docs/images/home.png)
+
+## Start alongside your current editor
+
+Read the [requirements](docs/INSTALLATION.md#before-you-start) first.
+From a local checkout, run these commands in your terminal.
+
+```sh
+./bin/install
+apogee
+```
+
+Choose **Recommended** to detect local tools, **Minimal** for a core
+editor, or **Full** to enable every development environment. You can also
+select individual languages or import an existing profile. Review the
+proposed changes before accepting them. AI integrations start off.
+
+Keep the checkout in place and put `~/.local/bin` on PATH. The installer
+links the checkout to `~/.config/apogee` and adds `~/.local/bin/apogee`
+by default. It refuses to overwrite existing files. Use `apogee .` in a
+project. Side-by-side setup leaves your usual `nvim` command alone.
+
+First launch downloads plugins, builds parsers and asks Mason for tools.
+The [installation guide](docs/INSTALLATION.md) explains package prompts,
+unattended setup and the optional default-editor integration. You can
+also [bootstrap from a Git source](docs/BOOTSTRAP.md).
+
+## Manage your setup
+
+Run `apogee menu` to browse actions. The bundled
+[Lyra toolkit](vendor/lyra/README.md) provides the menus. Opening a file
+goes straight to Neovim without starting the manager.
+
+| Command | Purpose |
+| --- | --- |
+| `apogee orbit` | [Switch profiles and explore starters](docs/ORBIT.md) |
+| `apogee env list` | [Choose environments](docs/ENVIRONMENTS.md) |
+| `apogee doctor` | [Find missing prerequisites](docs/INSTALLATION.md) |
+| `apogee backup` | [Take a recovery snapshot](docs/RECOVERY.md) |
+| `apogee update --check` | [Check for releases](docs/RECOVERY.md) |
+| `apogee help` | See available commands |
+
+Press **Shift-o** from the dashboard to open Orbit. Search local profiles
+with **/** or press **i** to browse the starter catalogue.
+
+![Orbit starter catalogue](docs/images/orbit.png)
+
+## Find a tool
+
+Press **p** on the start screen and search for `debug`. The preview shows
+what the plugin does, how to use it and when it loads. Enter opens the guide.
+Press **Ctrl-o** to return to your file.
+
+![Plugin explorer filtered to debugging tools](docs/images/plugin.png)
+
+In a file, press Esc and then each key in order. Pause after Space for help.
+
+| Home | In a file | What you can look up |
+| --- | --- | --- |
+| **O** | **Space p o** | [Orbit profiles](docs/ORBIT.md) |
+| **p** | **Space p e** | [Plugins and their purpose](docs/PLUGINS.md) |
+| **m** | **Space p t** | [Installed Mason tools](docs/MASON.md) |
+| **b** | **Space p k** | [Shortcuts for this buffer](docs/KEYMAPS.md) |
+| **d** | **Space p d** | [Documentation browser](docs/GETTING_STARTED.md) |
+| **l** | **Space p l** | [Language workflows](docs/PROJECTS.md) |
+| **h** | **Space p h** | [Health and missing tools](docs/TROUBLESHOOTING.md) |
+
+The plugin catalogue covers 88 locked plugins and one conditional
+integration. Mason manages external programs. Its search shows the programs
+installed in your profile. With DevOps enabled, try the `cronstrue`
+[30-second example](docs/MASON.md#try-a-tool-in-30-seconds).
+
+## Work on a project
+
+Each guide covers opening a project, editing, running tests and stopping at
+a breakpoint. Install the matching runtime or SDK first.
+
+| Project | Language service | Debugger |
+| --- | --- | --- |
+| [Python](docs/languages/PYTHON.md) | BasedPyright and Ruff | debugpy |
+| [Rust](docs/languages/RUST.md) | rust-analyzer | CodeLLDB |
+| [Go](docs/languages/GO.md) | gopls | Delve |
+| [C# and .NET](docs/languages/DOTNET.md) | csharp-ls | NetCoreDbg |
+
+Start with [your first ten minutes](docs/GETTING_STARTED.md). Keep the
+[debug controls](docs/DEBUGGING.md) and [test controls](docs/TESTING.md)
+handy. For .NET, [install NetCoreDbg](docs/languages/DOTNET.md#install-the-debugger)
+separately.
+
+## Project status
+
+Version 0.1.0 is a preview. The installer has been tested on Apple Silicon
+macOS and Debian Linux ARM64. WSL2 still needs a native test. See [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
+[changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
+[security](SECURITY.md).
+
+## Licence and credits
+
+ApogeeNvim is licensed under the [GNU GPL version 3](LICENSE)
+(`GPL-3.0-only`). It is an independent configuration built on
+[AstroNvim](https://github.com/AstroNvim/AstroNvim) and
+[AstroCommunity](https://github.com/AstroNvim/astrocommunity), following
+the [AstroNvim template](https://github.com/AstroNvim/template).
+Plugins and tools are installed from their upstream projects and retain
+their own licences. See the [catalogue](docs/PLUGINS.md) for project links.

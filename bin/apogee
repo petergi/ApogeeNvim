@@ -1,0 +1,38 @@
+#!/bin/sh
+# Only management verbs need the installer runtime. Use -- to open a file
+# whose name is also a verb, e.g. apogee -- doctor.
+set -eu
+case "${1:-}" in
+  install|uninstall|doctor|repair|backup|rollback|orbit|env|export|version|update|upgrade|shell|help|menu|--help|--version)
+    target=$0
+    if [ -L "$target" ]; then
+      dest=$(readlink "$target")
+      case "$dest" in /*) target=$dest ;; *) target=$(dirname "$target")/$dest ;; esac
+    fi
+    root=$(CDPATH='' cd -P "$(dirname "$target")/.." && pwd)
+    if [ "$1" = version ] || [ "$1" = --version ]; then
+      IFS= read -r version < "$root/VERSION"
+      printf 'ApogeeNvim %s\n' "$version"
+      exit
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+      printf 'The Apogee manager requires Python 3.9 or later. Your editor can still launch directly.\n' >&2
+      exit 1
+    fi
+    exec python3 -I -S -B "$root/lib/manager/cli.py" "$@"
+    ;;
+esac
+# Avoid picking up another Neovim profile's tools in a nested terminal.
+default_mason=${XDG_DATA_HOME:-"$HOME/.local/share"}/nvim/mason
+PATH=$(printf '%s\n' "$PATH" | awk -v inherited="${MASON:-$default_mason}/bin" \
+  -v original="$default_mason/bin" 'BEGIN { FS=":" } {
+    sep=""
+    for(i=1;i<=NF;i++) if ($i != inherited && $i != original) {
+      printf "%s%s", sep, $i
+      sep=":"
+    }
+  }')
+export PATH
+unset LAZY MASON MASON_BIN MASON_SHARE MYVIMRC NVIM NVIM_LOG_FILE APOGEE_ORBIT_PROFILE
+export NVIM_APPNAME=apogee
+exec nvim "$@"

@@ -1,0 +1,74 @@
+"""Offline integrity checks for the distribution and its Markdown catalogues."""
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+errors = []
+
+
+def check(ok, message):
+    if not ok:
+        errors.append(message)
+
+
+def headings(path):
+    names = re.findall(r"^#+ (.*)$", path.read_text(), re.MULTILINE)
+    return {re.sub(r"[^\w -]", "", name.lower()).replace(" ", "-") for name in names}
+
+
+links = 0
+for folder in [ROOT, DOCS, DOCS / "languages", ROOT / "tasks"]:
+    for path in folder.glob("*.md"):
+        for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+            if target.startswith("https://"):
+                continue
+            file, _, slug = target.partition("#")
+            dest = (path.parent / file).resolve() if file else path
+            ok = dest.exists() and ROOT in dest.parents
+            check(ok, f"{path.name} has a broken link to {target}")
+            if ok and slug:
+                check(
+                    slug in headings(dest),
+                    f"{path.name} has a broken heading link to {target}",
+                )
+            links += 1
+
+pins = set(json.loads((ROOT / "lazy-lock.json").read_text()))
+catalogue = (DOCS / "PLUGINS.md").read_text()
+plugins = re.findall(
+    r"^### \[([^\]]+)\]\(https://github.com/[^)]+\)", catalogue, re.MULTILINE
+)
+check(len(plugins) == len(set(plugins)), "Duplicate plugin entry")
+check(
+    not pins.difference(plugins),
+    f"Missing documentation for {sorted(pins.difference(plugins))}",
+)
+for entry in re.split(r"^### ", catalogue, flags=re.MULTILINE)[1:]:
+    check(
+        "**Try** " in entry and "**Setup** " in entry,
+        f"Incomplete plugin entry {entry[:36]}",
+    )
+tools = re.findall(
+    r"^\|\s*\x60([\w.-]+)\x60\s*\|[^|]+\|[^|]+\|.+\|",
+    (DOCS / "MASON.md").read_text(),
+    re.MULTILINE,
+)
+check(len(tools) == len(set(tools)) and "cronstrue" in tools, "Check Mason guide rows")
+check(
+    (ROOT / "CLAUDE.md").read_text().strip() == "@AGENTS.md",
+    "Unexpected agent instructions",
+)
+check(
+    (ROOT / "LICENSE")
+    .read_text()
+    .startswith("                    GNU GENERAL PUBLIC LICENSE"),
+    "Missing GPL",
+)
+if errors:
+    raise SystemExit("\n".join(errors))
+print(
+    f"{len(pins)} pins, {len(plugins)} plugin guides, {len(tools)} Mason entries, {links} local links checked."
+)
