@@ -5,7 +5,8 @@ Neovim 0.13. Search for a task, see which plugin or program handles it, and
 open the matching instructions without leaving your file.
 
 The start screen shows the running ApogeeNvim version beside the logo
-and the Neovim and AstroNvim versions below it.
+and the Neovim and AstroNvim versions below it. Narrow windows use a
+compact heading so the shortcut letters stay visible.
 
 ![ApogeeNvim start screen with versions, Orbit and guide shortcuts](docs/images/home.png)
 
@@ -99,6 +100,9 @@ a breakpoint. Install the matching runtime or SDK first.
 | [Go](docs/languages/GO.md) | gopls | Delve |
 | [C# and .NET](docs/languages/DOTNET.md) | csharp-ls | NetCoreDbg |
 
+The [environment guide](docs/ENVIRONMENTS.md#java-kotlin-and-sql) covers Java,
+Kotlin and SQL, including separate JDKs for the two language servers.
+
 Start with [your first ten minutes](docs/GETTING_STARTED.md). Keep the
 [debug controls](docs/DEBUGGING.md) and [test controls](docs/TESTING.md)
 handy. For .NET, [install NetCoreDbg](docs/languages/DOTNET.md#install-the-debugger)
@@ -106,8 +110,8 @@ separately.
 
 ## Project status
 
-Version 0.2.1 is a preview. The installer has been tested on Apple Silicon
-macOS and Debian Linux ARM64. WSL2 still needs a native test. See [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
+Version 0.2.2 is a preview. See the [test results and remaining checks](tasks/todo.md)
+for platform coverage. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).
 

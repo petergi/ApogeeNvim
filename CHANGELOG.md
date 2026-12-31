@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 preview
+
+- Keep dashboard shortcuts visible when the terminal narrows or changes size.
+- Use the nvim-nio fix for Rust test discovery on Neovim 0.13.
+- Request Tombi for TOML files and leave existing Taplo installations on disk.
+- Skip APT's Neovim package when the local candidate is older than 0.13.
+- Document Java, Kotlin and SQLite project checks and separate server JDKs.
+
 ## 0.2.1 preview
 
 - Show the running ApogeeNvim version beside the new start screen logo.
