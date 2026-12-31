@@ -14,11 +14,11 @@ fi
 shift
 add head "Development environments" '' '' 0
 while (( $# >= 3 )); do
-  add task "$1" "$2" optional "$3"
+  add task "$1" "$2" optional "$3" || exit 2
   shift 3
 done
 title="Install ApogeeNvim"
-open_screen
+open_screen || exit 1
 index=1
 while true; do
   choose $index || exit 0
@@ -29,7 +29,7 @@ while true; do
 done
 selection=()
 if [[ $preset == import ]]; then
-  close_screen
+  close_screen || exit 1
   print -n 'Profile path (no shell quotes): '
   IFS= read -r profile || exit 0
   [[ -n $profile ]] || exit 0
@@ -38,7 +38,7 @@ if [[ $preset == import ]]; then
 fi
 if [[ $preset == custom ]]; then
   for ((i=2; i<=count; ++i)); do
-    if ((sel[i])); then selection+=("$name[i]"); fi
+    if [[ $sel[i] == 1 ]]; then selection+=("$name[i]"); fi
   done
 fi
 if [[ $preset == current ]]; then

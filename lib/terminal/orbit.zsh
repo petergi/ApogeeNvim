@@ -126,10 +126,10 @@ draw() {
 }
 
 tick=1
-open_screen
+open_screen || exit 1
 refresh
 while [[ -z $action ]]; do
-  draw
+  draw || exit 1
   next_event
   [[ $event == closed ]] && exit 1
   if $searching; then
@@ -174,7 +174,7 @@ while [[ -z $action ]]; do
       esac ;;
   esac
 done
-close_screen
+close_screen || exit 1
 case $action in
   clean) exec "$ROOT/bin/apogee" orbit clean "$@" ;;
   clone)

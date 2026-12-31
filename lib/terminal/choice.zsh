@@ -49,13 +49,24 @@ choice_screen() {
   draw_frame
 }
 
+# Zsh passes the local choice and cursor to named callbacks by dynamic scope.
+_choice_key() {
+  case $event in
+    up|k) at=$((at == 1 ? ${#labels} : at - 1)) ;;
+    down|j) at=$((at == ${#labels} ? 1 : at + 1)) ;;
+    home) at=1 ;;
+    end) at=${#labels} ;;
+    enter|space) answer=$at; leave ;;
+  esac
+}
+
 choose() {
-  local at=${1:-1}
+  local at=${1:-1} key
   answer=0
-  local prev='at=$((at == 1 ? ${#labels} : at - 1))'
-  local next='at=$((at == ${#labels} ? 1 : at + 1))'
-  bind up "$prev" k "$prev" down "$next" j "$next" home 'at=1' end 'at=${#labels}' \
-    enter 'answer=$at; leave' space 'answer=$at; leave' q leave esc leave
-  run_screen choice_screen
-  ((answer > 0))
+  for key in up k down j home end enter space; do
+    bind "$key" _choice_key || exit 2
+  done
+  bind q leave esc leave || exit 2
+  run_screen choice_screen || exit 1
+  (( answer > 0 ))
 }

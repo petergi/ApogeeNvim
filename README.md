@@ -95,7 +95,7 @@ separately.
 
 ## Project status
 
-Version 0.1.0 is a preview. The installer has been tested on Apple Silicon
+Version 0.1.1 is a preview. The installer has been tested on Apple Silicon
 macOS and Debian Linux ARM64. WSL2 still needs a native test. See [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).

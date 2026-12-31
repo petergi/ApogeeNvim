@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 preview
+
+- Bundled Lyra 0.1.1 and switched menu actions to named Zsh functions.
+- Restored earlier selections when leaving the custom checklist without saving.
+- Stopped setup and Orbit when terminal setup fails.
+
 ## 0.1.0 preview
 
 - Added an independent AstroNvim v7 profile for Neovim 0.13.
