@@ -24,6 +24,11 @@ original files and unsaved buffers stay open.
 | **i** | Browse the catalogue |
 | **q** | Return from the catalogue or leave Orbit |
 
+At 100 columns by 14 rows or larger, the picker shows details beside the
+list. Move the selection to compare profiles or preview each starter's
+source. Smaller windows show the details below the list. Resizing keeps
+the current selection and search.
+
 The first row is the current folder's choice. A star marks the global
 default. Details show directory counts for lazy.nvim and Mason, and the
 last time Orbit opened that profile. A dash means no data was found.

@@ -2,7 +2,7 @@
 # editor arguments. No shell commands or filenames are evaluated as input.
 set -u
 source "${0:A:h}/choice.zsh" || exit 1
-typeset -a names labels details catalog_names repos shown
+typeset -a names labels kinds plugins tools opened defaults catalog_names repos shown
 integer profiles=$1
 shift
 for ((i=1; i<=profiles; ++i)); do
@@ -10,7 +10,11 @@ for ((i=1; i<=profiles; ++i)); do
   mark="  "
   [[ $6 == True ]] && mark="★ "
   labels+=("$mark$1")
-  details+=("$2  ·  $3 plugins  ·  $4 tools" "Last opened   ${5/T/ }")
+  kinds+=("$2")
+  plugins+=("$3")
+  tools+=("$4")
+  opened+=("${5/T/ }")
+  defaults+=("$6")
   shift 6
 done
 integer catalogue=$1
@@ -39,11 +43,50 @@ refresh() {
   cursor=1 top=1
 }
 
+# Compose the details from the same inventory as the list. Moving the
+# cursor or resizing the window never launches a profile or re-scans disk.
+typeset -a preview
+preview_selection() {
+  integer pane=$1
+  if ((selected == 0)); then
+    preview=("Change your search" "Esc clears the filter")
+  elif [[ $mode == catalogue ]]; then
+    preview=("github.com/$repos[selected]" "Review the code before launching.")
+    if ((pane)); then
+      preview=("$catalog_names[selected]" "$preview[1]" "" "Enter to review the install plan." "$preview[2]")
+    fi
+  elif ((selected <= profiles)); then
+    local profile=$names[selected] kind=$kinds[selected]
+    if ((pane)); then
+      [[ $defaults[selected] == True ]] && kind+="  ·  Default"
+      # The list truncates long names. Keep the full name in the preview.
+      preview=("${profile[1,pane]}")
+      if (( ${#profile} > pane )); then
+        preview+=("${profile[pane+1,-1]}")
+      fi
+      preview+=("${(C)kind}" "" "Plugins       $plugins[selected]"
+        "Mason tools   $tools[selected]" "Last opened   $opened[selected]")
+    else
+      preview=("$kind  ·  $plugins[selected] plugins  ·  $tools[selected] tools" "Last opened   $opened[selected]")
+    fi
+  elif ((selected == profiles+1)); then
+    preview=("Neovim --clean" "Skip your usual startup configuration.")
+  else
+    preview=("Install a separate profile" "Existing configurations stay in place.")
+  fi
+}
+
 draw() {
-  local i index row left right heading count_text
-  integer available
-  measure 88
-  available=$((rows-11))
+  local i index row heading count_text
+  integer available divider=0 height active
+  measure 120
+  if ((cols >= 100 && rows >= 14)); then
+    divider=$((width * 2 / 5))
+    available=$((rows-7))
+  else
+    ((width > 88)) && width=88
+    available=$((rows-11))
+  fi
   ((available < 2)) && available=2
   room=$((available < ${#shown} ? available : ${#shown}))
   ((room < 1)) && room=1
@@ -72,42 +115,48 @@ draw() {
     box_row "$dim$REPLY$off"
   fi
   box_line
-  if ((selected == 0)); then
-    box_row ' No matches'
+  if ((divider)); then
+    preview_selection $((width-divider-3))
+    height=$((room > 7 ? room : 7))
   else
-    for ((i=top; i<top+room; ++i)); do
-      index=$shown[i]
+    preview_selection 0
+    height=$room
+  fi
+  for ((i=1; i<=height; ++i)); do
+    row='' active=0
+    if ((selected == 0 && i == 1)); then
+      row=" No matches"
+    elif ((selected && i <= room)); then
+      index=$shown[top+i-1]
       if [[ $mode == profiles ]]; then
         row=$labels[index]
       else
         row="  $catalog_names[index]"
       fi
-      if ((i == cursor)); then
-        fit " ❯ $row" "$width"
+      if ((top+i-1 == cursor)); then
+        row=" ❯ $row" active=1
+      else
+        row="   $row"
+      fi
+    fi
+    if ((divider)); then
+      columns_row "$row" "  ${preview[i]:-}" "$divider" "$active" || return 1
+    else
+      fit "$row" "$width"
+      if ((active)); then
         box_row "$accent$reverse$bold$REPLY$off"
       else
-        fit "   $row" "$width"
         box_row "$REPLY"
       fi
-    done
+    fi
+  done
+  if ((!divider)); then
+    box_line
+    fit " $preview[1]" "$width"
+    box_row "$bold$REPLY$off"
+    fit " $preview[2]" "$width"
+    box_row "$dim$REPLY$off"
   fi
-  box_line
-  if ((selected == 0)); then
-    left="Change your search" right="Esc clears the filter"
-  elif [[ $mode == catalogue ]]; then
-    left="github.com/$repos[selected]"
-    right="Review the code before launching."
-  elif ((selected <= profiles)); then
-    left=$details[2*selected-1] right=$details[2*selected]
-  elif ((selected == profiles+1)); then
-    left="Neovim --clean" right="Skip your usual startup configuration."
-  else
-    left="Install a separate profile" right="Existing configurations stay in place."
-  fi
-  fit " $left" "$width"
-  box_row "$bold$REPLY$off"
-  fit " $right" "$width"
-  box_row "$dim$REPLY$off"
   box_bottom
   if $searching; then
     frame+=("   Type to filter   Enter choose   Esc clear")

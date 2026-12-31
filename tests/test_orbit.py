@@ -202,12 +202,12 @@ if [ -n "$LINK" ]; then ln -s / "$destination/bad"; fi
 
 
 @contextlib.contextmanager
-def terminal(cmd, env, action="orbit"):
+def terminal(cmd, env, action="orbit", *, columns=80, rows=24):
     """The menu needs a controlling terminal for raw input, size and escape sequences."""
     pid, fd = pty.fork()
     if not pid:
         try:
-            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
             os.execve(str(CLI), [str(CLI), action, *cmd], env)
         finally:
             os._exit(127)
@@ -236,6 +236,19 @@ def terminal(cmd, env, action="orbit"):
 
 
 class PickerTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("zsh"), "interactive menu requires Zsh")
+    def test_workspace_inline_menu(self):
+        with tempfile.TemporaryDirectory(prefix="inline terminal ") as home:
+            env = {"HOME": home, "PATH": os.environ["PATH"], "LANG": "en_US.UTF-8",
+                   "TERM": "xterm-256color", "NO_COLOR": "1"}
+            with terminal(["--inline"], env, action="menu") as (fd, seen):
+                seen(b"Workspace")
+                os.write(fd, b"j")
+                seen("❯ Orbit".encode())
+                os.write(fd, b"q")
+                seen(b"\x1b[?25h")
+            self.assertFalse((Path(home) / ".config/apogee").exists())
+
     @unittest.skipUnless(shutil.which("zsh"), "interactive picker requires Zsh")
     def test_picker(self):
         with tempfile.TemporaryDirectory(prefix="orbit") as home:
@@ -263,6 +276,66 @@ printf 'Launched %s with %s\\n' "$NVIM_APPNAME" "$1"
                 seen(b"1 choice")
                 os.write(fd, b"\r")
                 seen(b"Launched astro with file with spaces")
+
+    @unittest.skipUnless(shutil.which("zsh"), "interactive picker requires Zsh")
+    def test_wide_profile_preview_and_compact_resize(self):
+        with tempfile.TemporaryDirectory(prefix="orbit split ") as home:
+            env = {
+                "HOME": home,
+                "PATH": os.environ["PATH"],
+                "LANG": "en_US.UTF-8",
+                "TERM": "xterm-256color",
+                "NO_COLOR": "1",
+            }
+            root = Path(home)
+            profile = root / ".config" / "astro"
+            profile.mkdir(parents=True)
+            (profile / "init.lua").write_text("error('preview must never execute a profile')")
+            for folder in ("lazy/first", "lazy/second", "mason/packages/gopls"):
+                (root / ".local/share/astro" / folder).mkdir(parents=True)
+
+            with terminal([], env, columns=100, rows=14) as (fd, seen):
+                seen("│  Original  ·  Default".encode())
+                os.write(fd, b"j")
+                seen("│  Mason tools   1".encode())
+                # Height alone can force the compact layout, even on a wide display.
+                fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 13, 100, 0, 0))
+                seen("discovered  ·  2 plugins  ·  1 tools".encode())
+                os.write(fd, b"/astr")
+                seen(b"1 choice")
+                fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 120, 0, 0))
+                seen("│  Plugins       2".encode())
+                os.write(fd, b"z")
+                seen(b"No matches")
+                os.write(fd, b"\x7f")
+                seen("│  astro".encode())
+                os.write(fd, b"\x1b")
+                seen("│  Original  ·  Default".encode())
+                os.write(fd, b"q")
+            self.assertFalse((root / ".local/state").exists())
+
+    @unittest.skipUnless(shutil.which("zsh"), "interactive picker requires Zsh")
+    def test_wide_catalogue_navigation_and_narrow_preview(self):
+        with tempfile.TemporaryDirectory(prefix="orbit catalogue ") as home:
+            env = {
+                "HOME": home,
+                "PATH": os.environ["PATH"],
+                "LANG": "en_US.UTF-8",
+                "TERM": "xterm-256color",
+                "NO_COLOR": "1",
+            }
+            with terminal([], env, columns=120) as (fd, seen):
+                seen(b"Profiles")
+                os.write(fd, b"i")
+                seen("│  github.com/AstroNvim/template".encode())
+                os.write(fd, b"\x1b[B")
+                seen("│  github.com/nvim-lua/kickstart.nvim".encode())
+                fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+                seen("│ github.com/nvim-lua/kickstart.nvim".encode())
+                os.write(fd, b"q")
+                seen(b"Profiles")
+                os.write(fd, b"q")
+            self.assertFalse((Path(home) / ".config").exists())
 
     @unittest.skipUnless(shutil.which("zsh"), "setup menu requires Zsh")
     def test_custom_setup_review(self):
