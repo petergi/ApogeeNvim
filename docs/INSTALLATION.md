@@ -16,6 +16,14 @@ offers a sufficiently recent Neovim. Each language needs its own runtime.
 Check the [platform results](../tasks/todo.md) before choosing automatic
 package installation. Windows without WSL is outside this preview.
 
+On **Intel Macs**, use the official x86-64 builds of
+[Neovim](https://github.com/neovim/neovim/releases/tag/v0.13.0) and
+[ripgrep](https://github.com/BurntSushi/ripgrep/releases/tag/16.0.0)
+on PATH and choose **Manual** for system dependencies. These builds
+passed the first-launch test. Building dependencies through Homebrew on
+Intel exceeded the test time limit. Apple Silicon passed the automatic
+Homebrew install.
+
 Debian 13 offered Neovim 0.10.4 in testing. If APT reports an older
 candidate, the installer leaves Neovim for manual setup. Install Neovim
 0.13 or later on PATH before provisioning. If package metadata is missing,

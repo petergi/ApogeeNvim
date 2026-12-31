@@ -18,30 +18,49 @@
 - [x] Run a SQLite query and verify sqls formatting and table discovery.
 - [x] Check Claude Code and Codex command registration with AI off and on.
   Run the CLIs in version-only mode without accounts or prompts.
+- [x] With explicit permission, start Claude Code and Codex through their
+  Apogee terminal commands in a disposable project. Each signed-in client
+  returned the expected text for one tool-free request. This checked the
+  clients in single-response mode. Interactive editing, diff review and
+  automatic tool use were outside the test.
 
 ## Platform results
 
-- **Apple Silicon macOS** passed the editor and manager checks, project
-  tests and Homebrew dry runs.
-- **Debian 13 ARM64** in a container installed ripgrep, Zsh and
-  Neovim with APT.
-  The updated planner skips the unsupported Neovim 0.10.4 candidate.
-- **Fedora 44 ARM64** passed DNF installation, minimal setup, backup, first
-  launch and dashboard resizing in a container.
-- **Arch Linux x86-64** passed Pacman installation and the same minimal
-  editor checks in an emulated container.
+The [hosted tests](../CONTRIBUTING.md#platform-checks) run real package
+managers on fresh virtual machines. They use a clean Neovim launch to check
+the profile and editor version. The plugin and project tests above run
+separately.
 
-The Arch test needed a container-only workaround for pacman's nested
-system call filter under x86 emulation. Package signatures remained
-enabled. A native Arch installation still needs a separate test.
+### macOS
 
-## Follow-up
+- **Apple Silicon** passed editor and project checks locally. A fresh
+  [Homebrew runner](https://github.com/petergi/ApogeeNvim/actions/runs/52898939754/job/163768712963)
+  installed Neovim, ripgrep, fd and bottom.
+- **Intel macOS** passed a [minimal first launch](https://github.com/petergi/ApogeeNvim/actions/runs/52899782877/job/163771495676)
+  using the official x86-64 builds of Neovim and ripgrep. The test verified
+  plugin startup, the dashboard and the Plugin Explorer shortcut with Mason
+  provisioning paused.
+  The separate [Intel Homebrew run](https://github.com/petergi/ApogeeNvim/actions/runs/52898939754/job/163768712671)
+  reached its 25-minute limit during the CMake dependency build. Automatic
+  Homebrew installation on Intel remains unverified.
 
-- [ ] Run native WSL2, Fedora, Arch and Intel macOS tests.
-- [ ] Test Homebrew installation on a clean Mac and wider package selections
-  on fresh Linux machines.
-- [ ] With separate consent, test authenticated AI requests using disposable
-  project data and each client's own account.
+### Linux and WSL2
+
+- **Debian 13 ARM64** installed the selected dependencies in a fresh
+  container, including Go, Node, npm, Python virtual environments, fd,
+  ImageMagick and Ghostscript. APT offered Neovim 0.10.4. The installer
+  correctly left the editor for manual setup.
+- **Fedora 44** passed the DNF installation and launcher checks in a
+  [fresh x86-64 VM](https://github.com/petergi/ApogeeNvim/actions/runs/52899123883/job/163769335573).
+  ARM64 containers also covered Go, Python, document previews, backups,
+  first launch and dashboard resizing.
+- **Arch Linux x86-64** passed [the same checks in a fresh VM](https://github.com/petergi/ApogeeNvim/actions/runs/52899123883/job/163769335849).
+  Pacman ran with its standard security settings. An earlier emulated
+  container required a workaround for nested system call filtering.
+- **WSL2 x86-64** passed in [Ubuntu 24.04 on a Windows runner](https://github.com/petergi/ApogeeNvim/actions/runs/52899245530/job/163769727488).
+  The job verified the WSL2 kernel and launched Neovim through Apogee.
+  It supplied a verified Neovim 0.13 binary before running the installer.
+  APT installed the remaining prerequisites and the selected preview tools.
 
 ## Orbit backlog
 

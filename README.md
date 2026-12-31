@@ -114,8 +114,10 @@ separately.
 
 ## Project status
 
-Version 0.3.0 is a preview. See the [test results and remaining checks](tasks/todo.md)
-for platform coverage. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
+Version 0.3.0 is a preview. See the [platform test results](tasks/todo.md)
+for coverage of Homebrew, WSL2 and Linux package managers. Contributors can
+[repeat the installation checks](CONTRIBUTING.md#platform-checks) on fresh
+virtual machines. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).
 
