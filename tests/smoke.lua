@@ -33,6 +33,10 @@ local function check()
   local tools = open(guides.tools)
   local catalog = table.concat(vim.fn.readfile(root .. "/docs/MASON.md"), "\n")
   local required = require("astrocore").plugin_opts("mason-tool-installer.nvim").ensure_installed
+  if require("apogee.config").pack "toml" then
+    assert(vim.tbl_contains(required, "tombi"), "Missing Tombi request")
+    assert(not vim.tbl_contains(required, "taplo"), "Duplicate TOML server request")
+  end
   for _, tool in ipairs(required) do
     assert(catalog:find("`" .. tool .. "`", 1, true), "Tool missing from the guide: " .. tool)
   end

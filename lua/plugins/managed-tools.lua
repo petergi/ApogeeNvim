@@ -49,7 +49,7 @@ return {
       docker = { "docker_language_server", "dockerls" },
       helm = { "helm_ls" },
       json = { "jsonls" },
-      toml = { "taplo" },
+      toml = { "tombi", "taplo" },
       yaml = { "yamlls" },
       xml = { "lemminx" },
       markdown = { "marksman" },

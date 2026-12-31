@@ -194,7 +194,8 @@ Java and Kotlin need a working JDK. SQL support does not provision a database.
 | --- | --- | --- | --- |
 | `marksman` | Auto | `gd` | Follow a Markdown link to its target. With the server attached, `Space l z` starts a separate browser preview and `Space l Z` stops it. |
 | `markdownlint` | Auto | `Space l d` | Read Markdown style warnings. This tool can also fix some spacing and list issues during formatting. |
-| `taplo` | Auto | `K` | Hover on a TOML key. In `Cargo.toml`, the crates plugin can show a dependency popup instead. |
+| `tombi` | Auto | `Space l f` | Format a TOML file. Use `K` for hover or a dependency popup in `Cargo.toml`. |
+| `taplo` | Manual | `Space l i` | Previous TOML server. ApogeeNvim leaves the package on disk and uses Tombi for editing. |
 | `json-lsp` | Auto | `Space l d` | Read JSON errors from `jsonls`. A matching schema also supplies key suggestions. |
 | `yaml-language-server` | Auto | `Space l i` | Look for `yamlls` in YAML files. With a schema, hover over a key for its meaning. |
 | `yamllint` | Auto | `Space l d` | Inspect indentation, spacing or repeated-key warnings in YAML. |
