@@ -47,6 +47,18 @@ local function check()
     assert(vim.v.shell_error == 0 and out:find "Every 15 minutes", "Cron example failed")
   end
 
+  local plugins = require("lazy.core.config").plugins
+  if plugins["venv-selector.nvim"] then
+    assert(vim.fn.maparg(" lv", "n", false, true).desc == "Select VirtualEnv", "Missing environment picker")
+    assert(vim.fn.exists ":VenvSelect" == 2, "Missing VenvSelect command")
+  end
+  if plugins["nvim-lsp-file-operations"] then
+    local ops = vim.lsp.config["*"].capabilities.workspace.fileOperations
+    for _, event in ipairs { "willRename", "didRename", "willCreate", "didCreate", "willDelete", "didDelete" } do
+      assert(ops[event], "Missing file operation: " .. event)
+    end
+  end
+
   local dashboard = require("snacks").dashboard()
   local apogee = vim.trim(vim.fn.readfile(root .. "/VERSION")[1])
   local nvim = "Nvim v" .. tostring(vim.version())
