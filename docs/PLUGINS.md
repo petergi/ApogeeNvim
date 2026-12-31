@@ -114,7 +114,7 @@ Schedules asynchronous work for debugger panels and test adapters. A missing mod
 
 **Try** `Space d u`
 
-**Setup** Library · on demand
+**Setup** Library · [Rust compatibility pin](../lua/plugins/rust.lua) · on demand
 
 ### [FixCursorHold.nvim](https://github.com/antoinemadec/FixCursorHold.nvim)
 
