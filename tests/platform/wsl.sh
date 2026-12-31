@@ -16,3 +16,5 @@ tar -xzf /tmp/nvim.tar.gz -C /opt
 export PATH=/opt/nvim-linux-x86_64/bin:/usr/local/bin:/usr/bin:/bin
 ./bin/install --preset minimal --dry-run | grep -F WSL2
 sh tests/platform/install.sh wsl2
+# Exercise the bundled Lyra picker and Orbit's filesystem guards on WSL2.
+python3 -B -m unittest discover -s tests -p test_orbit.py -v
