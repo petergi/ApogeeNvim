@@ -16,6 +16,22 @@ return {
   pack "cpp" and { import = "astrocommunity.pack.cpp" } or {},
   pack "swift" and { import = "astrocommunity.pack.swift" } or {},
   pack "bash" and { import = "astrocommunity.pack.bash" } or {},
+  -- TypeScript and Vue share this import. Keep its lazy Neo-tree integration
+  -- but use vim.nonnil until AstroCommunity replaces vim.F.if_nil.
+  (pack "typescript" or pack "vue") and {
+    name = "astrocommunity.lsp.nvim-lsp-file-operations",
+    import = function()
+      local spec = vim.deepcopy(require "astrocommunity.lsp.nvim-lsp-file-operations")
+      spec.dependencies.opts = function(_, opts)
+        local ops = require("astrocore").plugin_opts("nvim-lsp-file-operations").operations or {}
+        local flags = opts.config["*"].capabilities.workspace.fileOperations
+        for _, event in ipairs { "willRename", "didRename", "willCreate", "didCreate", "willDelete", "didDelete" } do
+          flags[event] = vim.nonnil(ops[event .. "Files"], true)
+        end
+      end
+      return spec
+    end,
+  } or {},
   pack "typescript" and { import = "astrocommunity.pack.typescript" } or {},
   pack "vue" and { import = "astrocommunity.pack.vue" } or {},
   pack "biome" and { import = "astrocommunity.pack.biome" } or {},
