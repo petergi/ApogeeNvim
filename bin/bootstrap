@@ -139,6 +139,19 @@ for file in bin/install bin/apogee init.lua lazy-lock.json lua/lazy_setup.lua \
     vendor/lyra/lyra.zsh vendor/lyra/ui.zsh vendor/lyra/checklist.zsh vendor/lyra/report.zsh; do
   [ -f "$dest/$file" ] && [ ! -L "$dest/$file" ] || fail "Incomplete release. Check $file."
 done
+# Pre-0.4 releases shipped their own manager. New releases bundle Orbit.
+if [ -e "$dest/lib/manager/orbit_host.py" ] || [ -e "$dest/vendor/orbit" ]; then
+  for dir in vendor/orbit vendor/orbit/bin vendor/orbit/lib vendor/orbit/lib/manager \
+      vendor/orbit/lib/terminal vendor/orbit/vendor; do
+    [ -d "$dest/$dir" ] && [ ! -L "$dest/$dir" ] || fail 'Incomplete Orbit runtime.'
+  done
+  for file in lib/manager/orbit_host.py vendor/orbit/bin/orbit vendor/orbit/VERSION \
+      vendor/orbit/lib/manager/orbit.py vendor/orbit/lib/manager/removal.py vendor/orbit/lib/terminal/orbit.zsh; do
+    [ -f "$dest/$file" ] && [ ! -L "$dest/$file" ] || fail "Incomplete release. Check $file."
+  done
+  [ -x "$dest/vendor/orbit/bin/orbit" ] && [ "$(readlink "$dest/vendor/orbit/vendor/lyra")" = ../../lyra ] ||
+    fail 'Check the Orbit launcher and bundled Lyra link.'
+fi
 [ -x "$dest/bin/install" ] && [ -x "$dest/bin/apogee" ] || fail 'Missing executable launchers.'
 [ ! -e "$dest/local.lua" ] && [ ! -L "$dest/local.lua" ] || fail 'Unexpected private override.'
 python3 -I -S -B -c '

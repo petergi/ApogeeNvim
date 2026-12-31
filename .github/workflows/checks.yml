@@ -22,8 +22,8 @@ jobs:
       - name: Check documentation, shell and Lua
         run: |
           python3 tests/check.py
-          shellcheck bin/*
-          for f in lib/terminal/*.zsh vendor/lyra/*.zsh; do zsh -n "$f"; done
+          shellcheck bin/* vendor/orbit/bin/orbit
+          for f in lib/terminal/*.zsh vendor/orbit/lib/terminal/*.zsh vendor/lyra/*.zsh; do zsh -n "$f"; done
           luac5.1 -p init.lua local.example.lua
           find lua tests lib -type f -name '*.lua' -exec luac5.1 -p {} +
       - name: Run isolated manager tests

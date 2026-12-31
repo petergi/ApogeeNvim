@@ -159,6 +159,26 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(os.readlink(alt), "../upstream")
         self.assertEqual((original / "init.lua").read_text(), "new")
 
+    def test_unusable_snapshot_entry_point_preserves_current_profile(self):
+        alt = self.config / "alt"
+        target = self.home / "outside"
+        target.mkdir()
+        (target / "init.lua").write_text("original")
+        alt.symlink_to(target)
+        linked = recovery.backup_profile("alt")
+        alt.rename(self.home / "link")
+        alt.mkdir()
+        init = alt / "init.lua"
+        init.symlink_to(target / "init.lua")
+        tree = recovery.backup_profile("alt")
+        target.rename(self.home / "moved")
+        init.rename(self.home / "moved-link")
+        init.write_text("working")
+        for ident in (linked, tree):
+            with self.assertRaises(Error):
+                recovery.restore_profile("alt", ident)
+            self.assertEqual(init.read_text(), "working")
+
     def test_profile_directory_recovered_with_local_symlink(self):
         alt = self.config / "alt"
         alt.mkdir()
@@ -257,6 +277,21 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.launcher.resolve(), (self.root / "bin/apogee").resolve())
         self.assertEqual(env.load()["channel"], "stable")
         self.assertTrue(new.exists())
+
+    def test_upgrade_rejects_an_incomplete_orbit_bundle(self):
+        sha = "b" * 40
+
+        def fake_git(cwd, action, *args):
+            if action == "rev-parse":
+                return sha
+            if action == "checkout":
+                make_checkout(cwd)
+                (cwd / "lib/manager/orbit_host.py").touch()
+            return ""
+
+        with patch.object(updates, "_git", side_effect=fake_git), self.assertRaisesRegex(Error, "Orbit"):
+            updates._stage("source", sha)
+        self.assertFalse(self.profile.exists())
 
     def test_failed_second_link_reverts_first_link_and_state(self):
         self.install()

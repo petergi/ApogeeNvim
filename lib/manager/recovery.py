@@ -19,8 +19,8 @@ from common import (
     STATE,
     Error,
     atomic_write,
-    read_record,
     check_directory,
+    read_record,
     shell_text,
 )
 
@@ -222,6 +222,14 @@ def _validate(data):
     return root
 
 
+def _profile_inventory(text):
+    import orbit
+
+    db = orbit.validate_registry(json.loads(text) if text is not None else {})
+    managed = {name: item for name, item in db["profiles"].items() if item["kind"] != "custom"}
+    return managed, db.get("removed", {})
+
+
 def _apply(data, current):
     """Revert partial writes in reverse order, including an interrupted two-link switch."""
     root = _validate(data)
@@ -230,7 +238,14 @@ def _apply(data, current):
     if root.resolve() != ROOT.resolve() and old_local != data["local"]:
         raise Error("The inactive checkout's local.lua changed. Review it before switching.")
     plan = [(local, old_local, data["local"])]
-    plan += [(STATE / key, current["state"][key], data["state"][key]) for key in _RECORDS]
+    for key in _RECORDS:
+        old, new = current["state"][key], data["state"][key]
+        # Installation snapshots do not include sibling profile directories.
+        # Never resurrect an archive or forget ownership of a live clone.
+        if key == "orbit.json" and old != new and _profile_inventory(old) != _profile_inventory(new):
+            print("Keeping current Orbit records because managed profiles changed.")
+            continue
+        plan.append((STATE / key, old, new))
     plan += [(PROFILE, current["config"], data["config"]), (LAUNCHER, current["launcher"], data["launcher"])]
     changed = []
     try:
@@ -306,7 +321,7 @@ def backup_profile(name):
     return _finish(directory, name, tree=True)
 
 
-def restore_profile(name, snapshot_id):
+def restore_profile(name, snapshot_id, *, identify=None):
     """Caller has confirmed the operation. Never write through a profile link."""
     if name == "apogee":
         _open(snapshot_id, name)
@@ -322,6 +337,9 @@ def restore_profile(name, snapshot_id):
     pending = CONFIG / f".{name}-staged-{nonce}"
     saved = CONFIG / f".{name}-previous-{nonce}"
     if _is_link(data):
+        target = CONFIG / data["link"]
+        if not any((target / init).is_file() for init in ("init.lua", "init.vim")):
+            raise Error("The saved link no longer points to a Neovim profile.")
         pending.symlink_to(data["link"])
     elif data.get("tree") and (directory / "profile").is_dir() and not (directory / "profile").is_symlink():
         shutil.copytree(directory / "profile", pending, symlinks=True)
@@ -331,13 +349,21 @@ def restore_profile(name, snapshot_id):
     if existing:
         path.rename(saved)
     try:
+        restored = identify(pending, create=True) if identify else None
         pending.rename(path)
+        try:
+            if not any((path / init).is_file() for init in ("init.lua", "init.vim")):
+                raise Error("The restored profile has no usable init.lua or init.vim.")
+        except BaseException:
+            path.rename(pending)
+            raise
     except BaseException:
         if existing:
             saved.rename(path)
         raise
     if existing:
         print(f"Previous profile kept at {saved}")
+    return restored
 
 
 def confirm(yes=False):

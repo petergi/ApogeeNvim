@@ -54,20 +54,6 @@ def dispatch(cmd, args):
     elif cmd == "orbit":
         import orbit
 
-        writes = {
-            "default",
-            "register",
-            "unregister",
-            "project",
-            "forget",
-            "backup",
-            "restore",
-            "install",
-            "clone",
-        }
-        if args and args[0] in writes and args != ["default"] and not preview(args):
-            with locked():
-                return orbit.main(args)
         return orbit.main(args)
     elif cmd in ("env", "export"):
         import environments
@@ -113,7 +99,7 @@ def preview(args):
 if __name__ == "__main__":
     try:
         sys.exit(dispatch(sys.argv[1], sys.argv[2:]) or 0)
-    except (Error, OSError, ValueError) as exc:
+    except (Error, OSError, ValueError, RuntimeError) as exc:
         sys.exit(f"ApogeeNvim: {exc}")
     except (KeyboardInterrupt, EOFError):
         sys.exit("ApogeeNvim: cancelled.")

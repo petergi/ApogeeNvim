@@ -4,12 +4,18 @@ import fcntl
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+import orbit_host as ORBIT_HOST  # noqa: F401 - used by the shared Orbit runtime
+
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path.home()
+ORBIT_ROOT = ROOT / "vendor" / "orbit"
+# Keep Apogee's common and recovery modules ahead of the bundled runtime.
+sys.path.insert(1, str(ORBIT_ROOT / "lib" / "manager"))
 
 
 class Error(Exception):
@@ -23,7 +29,8 @@ def xdg(name: str, fallback: str) -> Path:
 
 CONFIG = xdg("CONFIG", ".config")
 DATA = xdg("DATA", ".local/share")
-STATE = xdg("STATE", ".local/state") / "apogee" / "manager"
+STATE_HOME = xdg("STATE", ".local/state")
+STATE = STATE_HOME / "apogee" / "manager"
 CACHE = xdg("CACHE", ".cache")
 PROFILE = CONFIG / "apogee"
 LAUNCHER = HOME / ".local" / "bin" / "apogee"
@@ -76,10 +83,16 @@ def locked():
         yield
 
 
+def orbit_git(cwd, *args):
+    return git(cwd, *args, protocols="https")
+
+
 def git(cwd, *args, optional=False, protocols="https:ssh:file"):
     # Avoid writing to an unrelated repository when called from a Git hook.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL=protocols)
+    if protocols == "https":
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     try:
         result = subprocess.run(
             ["git", "-c", "core.hooksPath=/dev/null", *args],

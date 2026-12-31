@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -61,6 +62,21 @@ for name in files:
         and digests.get(hashlib.sha256(item.read_bytes()).hexdigest()) == name,
         f"Lyra checksum mismatch for {name}",
     )
+orbit = ROOT / "vendor/orbit"
+runtime = {"VERSION", "LICENSE", "lib/manager/orbit.py", "lib/manager/removal.py", "lib/terminal/orbit.zsh"}
+manifest = [line.split() for line in (orbit / "SHA256SUMS").read_text().splitlines()]
+check(len(manifest) == len(runtime) and {name for _, name in manifest} == runtime, "Invalid Orbit manifest")
+for digest, name in manifest:
+    item = orbit / name
+    check(
+        name in runtime and item.is_file() and item.resolve() == item
+        and hashlib.sha256(item.read_bytes()).hexdigest() == digest,
+        f"Orbit checksum mismatch for {name}",
+    )
+check((orbit / "vendor/lyra").resolve() == bundle, "Orbit must share the pinned Lyra runtime")
+check(os.access(orbit / "bin/orbit", os.X_OK), "Missing Orbit launcher")
+for duplicate in ("lib/manager/orbit.py", "lib/manager/removal.py", "lib/terminal/orbit.zsh"):
+    check(not os.path.lexists(ROOT / duplicate), f"Duplicate Orbit implementation at {duplicate}")
 catalogue = (DOCS / "PLUGINS.md").read_text()
 plugins = re.findall(
     r"^### \[([^\]]+)\]\(https://github.com/[^)]+\)", catalogue, re.MULTILINE

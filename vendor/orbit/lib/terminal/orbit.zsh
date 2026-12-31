@@ -1,7 +1,20 @@
 # The manager passes fixed fields as separate arguments, then the original
 # editor arguments. No shell commands or filenames are evaluated as input.
 set -u
-source "${0:A:h}/choice.zsh" || exit 1
+ROOT=${0:A:h:h:h}
+source "$ROOT/vendor/lyra/lyra.zsh" || exit 1
+trap close_screen EXIT
+trap 'exit 130' INT TERM HUP
+trap 'exit 141' PIPE
+accent=$cyan
+if [[ ${ORBIT_THEME:-terminal} == mono ]]; then
+  accent='' dim='' reverse='' bold='' off='' cyan='' green='' red='' yellow=''
+elif [[ -n $cyan && ${TERM:-dumb} == *256color* ]]; then
+  case ${ORBIT_THEME:-terminal} in
+    dark) accent=$'\e[38;5;81m' ;;
+    light) accent=$'\e[38;5;25m' ;;
+  esac
+fi
 typeset -a names labels kinds plugins tools opened defaults catalog_names repos shown
 integer profiles=$1
 shift
@@ -67,13 +80,22 @@ preview_selection() {
       preview+=("${(C)kind}" "" "Plugins       $plugins[selected]"
         "Mason tools   $tools[selected]" "Last opened   $opened[selected]")
     else
-      preview=("$kind  ·  $plugins[selected] plugins  ·  $tools[selected] tools" "Last opened   $opened[selected]")
+      local plugin_label=plugins tool_label=tools
+      [[ $plugins[selected] == 1 ]] && plugin_label=plugin
+      [[ $tools[selected] == 1 ]] && tool_label=tool
+      preview=("$kind  ·  $plugins[selected] $plugin_label  ·  $tools[selected] $tool_label" "Last opened   $opened[selected]")
     fi
   elif ((selected == profiles+1)); then
     preview=("Neovim --clean" "Skip your usual startup configuration.")
   else
     preview=("Install a separate profile" "Existing configurations stay in place.")
   fi
+}
+
+# The manager checks eligibility again before offering a removal plan.
+can_remove() {
+  [[ $mode == profiles ]] && ((selected && selected <= profiles)) &&
+    [[ $kinds[selected] == (clone|catalogue) ]]
 }
 
 draw() {
@@ -168,13 +190,17 @@ draw() {
       frame+=("   j k move   Enter launch   Space default   q quit"
         "   p use for folder   c clone   b backup   r restore")
     fi
+    if can_remove; then
+      frame+=("   D remove   R recover")
+    else
+      frame+=("   R recover a removed profile")
+    fi
   else
     frame+=("   j k move   Enter review   / search   q back")
   fi
   draw_frame
 }
 
-tick=1
 open_screen || exit 1
 refresh
 while [[ -z $action ]]; do
@@ -211,6 +237,8 @@ while [[ -z $action ]]; do
       else
         mode=catalogue query='' searching=false; refresh
       fi ;;
+    D) can_remove && action=remove ;;
+    R) [[ $mode == profiles ]] && action=recover ;;
     space|p|c|b|r)
       $searching && continue
       [[ $mode == profiles ]] && ((selected && selected <= profiles)) || continue
@@ -225,13 +253,14 @@ while [[ -z $action ]]; do
 done
 close_screen || exit 1
 case $action in
-  clean) exec "$ROOT/bin/apogee" orbit clean "$@" ;;
+  clean) exec "$ROOT/bin/orbit" clean "$@" ;;
+  recover) exec "$ROOT/bin/orbit" recover ;;
   clone)
     print -n 'New profile name (Enter to cancel): '
     IFS= read -r target || exit 0
     [[ -n $target ]] || exit 0
-    exec "$ROOT/bin/apogee" orbit clone "$names[selected]" "$target" ;;
-  install) exec "$ROOT/bin/apogee" orbit install "$catalog_names[selected]" ;;
-  launch) exec "$ROOT/bin/apogee" orbit launch "$names[selected]" "$@" ;;
-  *) exec "$ROOT/bin/apogee" orbit "$action" "$names[selected]" ;;
+    exec "$ROOT/bin/orbit" clone "$names[selected]" "$target" ;;
+  install) exec "$ROOT/bin/orbit" install "$catalog_names[selected]" ;;
+  launch) exec "$ROOT/bin/orbit" launch "$names[selected]" "$@" ;;
+  *) exec "$ROOT/bin/orbit" "$action" "$names[selected]" ;;
 esac

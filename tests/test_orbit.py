@@ -180,6 +180,47 @@ if [ -n "$LINK" ]; then ln -s / "$destination/bad"; fi
         self.cli("install", "lazyvim", "--yes", ok=False)
         self.assertFalse((self.config / "lazyvim").exists())
 
+    def test_reversible_removal_uses_apogee_state_and_restores_clone_identity(self):
+        self.assertEqual(self.cli("--version"), "Orbit " + (ROOT / "vendor/orbit/VERSION").read_text().strip())
+        for name in ("nvim", "apogee", "minimal"):
+            self.cli("remove", name, "--yes", ok=False)
+        self.cli("clone", "apogee", "lab", "--yes")
+        init = self.config / "lab" / "init.lua"
+        backup = self.cli("backup", "lab", "--yes").splitlines()[-1]
+        self.cli("restore", "lab", backup, "--yes")
+        self.cli("default", "lab")
+        self.cli("project", "lab")
+        keep = self.state / "lab" / "session"
+        keep.parent.mkdir()
+        keep.write_text("my session")
+        self.assertIn("Dry run", self.cli("remove", "lab", "--dry-run"))
+        self.assertTrue(init.is_file())
+        self.assertIn("apogee orbit recover", self.cli("remove", "lab", "--yes"))
+        ident, name = self.cli("removed").split()
+        self.assertEqual(name, "lab")
+        self.assertFalse(init.exists())
+        self.assertEqual(self.cli("default"), "nvim")
+        self.cli("restore", "lab", backup, "--yes", ok=False)
+        self.cli("recover", ident, "--yes")
+        self.assertEqual(self.cli("launch", "@default").splitlines(), ["lab", "lab"])
+        self.assertTrue(init.is_file())
+        self.assertEqual(keep.read_text(), "my session")
+        self.assertFalse((self.state / "orbit-nvim").exists())
+        self.assertEqual(self.cli("removed"), "")
+
+    def test_rollback_keeps_recovery_records_in_sync_with_profile_directories(self):
+        # Simulate the two links created by a side-by-side installation.
+        (self.config / "apogee").rename(self.home / "before")
+        (self.config / "apogee").symlink_to(ROOT)
+        self.cli("clone", "minimal", "lab", "--yes")
+        snapshot = self.cli("backup", "apogee", "--yes").splitlines()[-1]
+        self.cli("remove", "lab", "--yes")
+        ident, name = self.cli("removed").split()
+        self.cli("restore", "apogee", snapshot, "--yes")
+        self.assertEqual(self.cli("removed").split(), [ident, name])
+        self.cli("recover", ident, "--yes")
+        self.assertTrue((self.config / "lab/init.lua").is_file())
+
     def test_protect_non_profile_config_folders(self):
         folder = self.config / "not-nvim"
         folder.mkdir()
@@ -300,7 +341,7 @@ printf 'Launched %s with %s\\n' "$NVIM_APPNAME" "$1"
                 seen("│  Mason tools   1".encode())
                 # Height alone can force the compact layout, even on a wide display.
                 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 13, 100, 0, 0))
-                seen("discovered  ·  2 plugins  ·  1 tools".encode())
+                seen("discovered  ·  2 plugins  ·  1 tool".encode())
                 os.write(fd, b"/astr")
                 seen(b"1 choice")
                 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 120, 0, 0))

@@ -26,6 +26,7 @@ case "$1" in
     for lib in lyra ui checklist report; do touch "vendor/lyra/$lib.zsh"; done
     printf '%s' '{"lazy.nvim":{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' > lazy-lock.json
     chmod +x bin/apogee
+    if [ -n "${MISSING_ORBIT:-}" ]; then touch lib/manager/orbit_host.py; fi
     if [ -n "${OVERRIDE:-}" ]; then touch local.lua; fi
     cat > bin/install <<'STUB'
 #!/bin/sh
@@ -76,6 +77,11 @@ class BootstrapTests(unittest.TestCase):
     def test_exact_pin_and_forwarded_arguments(self):
         self.bootstrap("--yes", "--revision", REV, "--", "--profile", "my setup.toml", "--yes")
         self.assertEqual(self.options.read_text().splitlines(), ["--profile", "my setup.toml", "--yes"])
+
+    def test_incomplete_orbit_bundle_blocks_installation(self):
+        self.env["MISSING_ORBIT"] = "1"
+        self.bootstrap("--yes", "--revision", REV, success=False)
+        self.assertFalse(self.options.exists())
 
     def test_revision_mismatch_blocks_execution(self):
         self.bootstrap("--revision", "d" * 40, "--yes", success=False)

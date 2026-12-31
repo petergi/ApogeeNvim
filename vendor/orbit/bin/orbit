@@ -1,0 +1,5 @@
+#!/bin/sh
+# Keep picker actions in Apogee's registry, even if standalone Orbit is on PATH.
+set -eu
+root=$(CDPATH='' cd -P "$(dirname "$0")/../../.." && pwd)
+exec "$root/bin/apogee" orbit "$@"

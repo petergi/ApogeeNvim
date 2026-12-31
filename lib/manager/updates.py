@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 
 import environments
 import recovery
-from common import DATA, ROOT, Error, check_directory, git as _git
+from common import DATA, ROOT, Error, check_directory
+from common import git as _git
 
 _TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?")
 _COMMIT = re.compile("[0-9a-fA-F]{40}")
@@ -126,6 +127,23 @@ def _stage(source, sha, tag=None, verify=False):
         "vendor/lyra/checklist.zsh",
         "vendor/lyra/report.zsh",
     )
+    if os.path.lexists(root / "lib/manager/orbit_host.py") or os.path.lexists(root / "vendor/orbit"):
+        required += (
+            "lib/manager/orbit_host.py",
+            "vendor/orbit/bin/orbit",
+            "vendor/orbit/VERSION",
+            "vendor/orbit/lib/manager/orbit.py",
+            "vendor/orbit/lib/manager/removal.py",
+            "vendor/orbit/lib/terminal/orbit.zsh",
+        )
+        lyra = root / "vendor/orbit/vendor/lyra"
+        if (
+            not os.access(root / "vendor/orbit/bin/orbit", os.X_OK)
+            or not lyra.is_symlink()
+            or os.readlink(lyra) != "../../lyra"
+            or lyra.resolve() != root.resolve() / "vendor/lyra"
+        ):
+            raise Error("Check the Orbit launcher and bundled Lyra link.")
     for key in required:
         path = root / key
         if not path.is_file() or path.resolve() != root.resolve() / key:
