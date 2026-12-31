@@ -1,6 +1,8 @@
 #!/bin/sh
 # NoCloud user-data. Send only this test's log to the second serial port.
 set -eu
+# Refuse to install packages or schedule shutdown outside our own test VM.
+test "$(cat /sys/class/dmi/id/product_name)" = apogee-install-test
 test "$(id -u)" -eq 0
 test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
 test -b /dev/disk/by-label/cidata

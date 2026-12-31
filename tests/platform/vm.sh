@@ -28,6 +28,7 @@ qemu-img resize -f qcow2 guest.qcow2 +10G
 if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 # Port 0 includes system logs. Keep it private and show only the installer on port 1.
 timeout 18m qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 \
+  -smbios type=1,product=apogee-install-test \
   -display none -monitor none -serial file:boot.log -serial file:test.log -no-reboot \
   -drive file=guest.qcow2,format=qcow2,if=virtio \
   -drive file=seed.iso,format=raw,readonly=on,if=virtio \
