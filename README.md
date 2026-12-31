@@ -58,8 +58,14 @@ goes straight to Neovim without starting the manager.
 | `apogee update --check` | [Check for releases](docs/RECOVERY.md) |
 | `apogee help` | See available commands |
 
-Press **Shift-o** from the dashboard to open Orbit. Search local profiles
-with **/** or press **i** to browse the starter catalogue. In terminals
+Press **Shift-o** from the dashboard to open
+[Orbit](https://github.com/petergi/orbit-nvim). Apogee includes the
+standalone manager and keeps your existing profile choices. Press
+**Shift-d** to [review removal](docs/ORBIT.md#remove-and-recover-a-profile)
+of a verified clone or starter and **Shift-r** to recover it.
+
+Search local profiles with **/** or press **i** to browse the starter
+catalogue. In terminals
 with at least 100 columns and 14 rows, Orbit shows the selected profile
 or starter beside the list. Narrower windows show the preview below it.
 
@@ -114,7 +120,7 @@ separately.
 
 ## Project status
 
-Version 0.3.0 is a preview. See the [platform test results](tasks/todo.md)
+Version 0.4.0 is a preview. See the [platform test results](tasks/todo.md)
 for coverage of Homebrew, WSL2 and Linux package managers. Contributors can
 [repeat the installation checks](CONTRIBUTING.md#platform-checks) on fresh
 virtual machines. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),

@@ -21,6 +21,8 @@ original files and unsaved buffers stay open.
 | **p** | Remember this profile for the current folder and its children |
 | **c** | Give a copy a new name and review the plan |
 | **b** / **r** | Back up or pick a snapshot to restore |
+| **D** | Review removal of a clone or starter |
+| **R** | Choose a removed profile to recover |
 | **i** | Browse the catalogue |
 | **q** | Return from the catalogue or leave Orbit |
 
@@ -140,6 +142,39 @@ Installed plugins, caches and external programs have their own lifecycles.
 
 Keep backups private. Like your configuration, they may contain sensitive
 information. See [security and privacy](../SECURITY.md).
+
+## Remove and recover a profile
+
+Close every editor using the trial profile first. Select it in the picker
+and press **Shift-d** to see the paths and affected defaults. Press Enter
+to cancel or type **y** to confirm. Use **Shift-r** to recover a removed
+profile. Lowercase **r** restores a snapshot.
+
+For the `lab` example above, run these commands from a terminal.
+
+```sh
+apogee orbit remove lab --dry-run
+apogee orbit remove lab
+apogee orbit removed
+apogee orbit recover
+```
+
+Removal moves the configuration into a hidden sibling directory named
+`.orbit-removed-<ID>`. The name stays reserved. Plugins, state, caches
+and backups remain in place. The original `nvim` becomes the fallback
+if you remove the global default. Recovery restores former preferences
+unless you have since selected a different profile.
+
+Only verified clones and starters created through this manager qualify.
+Older copies without ownership records, discovered profiles, custom
+launchers, `nvim` and the main `apogee` installation stay in place.
+Orbit checks locks, standard swap files and common links. It cannot
+detect every external editor or custom path. Review those before removal.
+
+Apogee bundles [Orbit](https://github.com/petergi/orbit-nvim) and uses
+its own registry under `apogee/manager` in the XDG state directory.
+Standalone Orbit keeps a separate registry under `orbit-nvim`. Use the
+same manager to create, remove and recover a profile.
 
 ## Starter provenance
 

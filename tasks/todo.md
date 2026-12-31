@@ -62,8 +62,10 @@ separately.
   It supplied a verified Neovim 0.13 binary before running the installer.
   APT installed the remaining prerequisites and the selected preview tools.
 
-## Orbit backlog
+## Orbit
 
-- [ ] Add **Remove install** to the Orbit menu and CLI. Preview the exact
-  paths and affected defaults before confirmation. Offer a recoverable
-  backup, protect the active profile and leave shared files untouched.
+- [x] Share the standalone manager and picker with Apogee.
+- [x] Preview removal of verified clones and starters, including affected
+  paths and preferences. Keep the original configuration recoverable.
+- [x] Check cancellation, removal, recovery and rollback in disposable
+  profiles. Preserve the main installation and existing runtime data.

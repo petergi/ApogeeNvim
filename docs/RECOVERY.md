@@ -34,6 +34,10 @@ and Orbit registry. A local preference symlink is recorded as a link.
 Keep the original checkout and any linked files available. A checkpoint
 references the checkout in place, so it cannot undo edits to its source.
 
+Installation snapshots do not include other profile directories. If
+managed profiles or their archives changed after a checkpoint, rollback
+keeps the current Orbit registry so recovery still finds those profiles.
+
 [Orbit](ORBIT.md) also supports individual profile backups. For a directory,
 it copies the configuration tree without Git metadata. Links are kept as
 links. Restoring a directory preserves the previous version in a hidden

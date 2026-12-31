@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 preview
+
+- Bundle [Orbit v0.1.0](https://github.com/petergi/orbit-nvim/releases/tag/v0.1.0)
+  and retain Apogee’s existing profile registry, snapshots and launcher.
+- Add **Shift-d** and **Shift-r** to archive and recover verified clones
+  and starter installations. Keep plugins, caches and state intact.
+- Protect recovery records during installation rollback. Reject snapshots
+  whose entry point no longer works.
+- Check the bundled runtime during bootstrap and upgrades.
+
 ## 0.3.0 preview
 
 - Offer optional search, monitoring and preview tools during setup.

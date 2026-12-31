@@ -24,6 +24,9 @@ Use the Zsh files in [lib/terminal](lib/terminal) for menu interactions and
 [lib/manager](lib/manager) for validation, previews and file operations.
 Test changes with a disposable home directory and fake package managers.
 Keep the bundled [Lyra](vendor/lyra/README.md) files in sync with upstream.
+Use the [bundled Orbit update guide](vendor/orbit/README.md) to refresh
+the shared profile manager. Keep host-specific settings in
+[orbit_host.py](lib/manager/orbit_host.py).
 The [architecture](tasks/plan.md) explains the loading and state boundaries.
 
 ## Run checks
