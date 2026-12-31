@@ -17,6 +17,12 @@ MIN_NVIM = (0, 13)
 MANAGERS = ("brew", "apt-get", "dnf", "pacman")
 PACKAGES = {
     "rg": ("ripgrep",) * 4,
+    "fd": ("fd", "fd-find", "fd-find", "fd"),
+    "btm": ("bottom", "", "", "bottom"),
+    "magick": ("imagemagick", "imagemagick", "ImageMagick", "imagemagick"),
+    "gs": ("ghostscript",) * 4,
+    "tectonic": ("tectonic", "", "", ""),
+    "mmdc": ("mermaid-cli", "", "", ""),
     "nvim": ("neovim",) * 4,
     "cc": ("", "build-essential", "gcc", "base-devel"),
     "node": ("node", "nodejs", "nodejs", "nodejs"),
@@ -34,6 +40,15 @@ PACKAGES = {
     ),
     "python-venv": ("", "python3-venv", "", ""),
     "font": ("--cask font-jetbrains-mono-nerd-font", "", "", "ttf-jetbrains-mono-nerd"),
+}
+# The first executable selects the package. Others are supported alternatives.
+EXTRAS = {
+    "fd": ("File search and Python environment picker", ("fd", "fdfind")),
+    "monitor": ("System monitor with Space t t", ("btm",)),
+    "images": ("Image previews", ("magick", "convert")),
+    "pdf": ("PDF previews", ("gs",)),
+    "latex": ("LaTeX equations", ("tectonic", "pdflatex")),
+    "mermaid": ("Mermaid diagrams", ("mmdc",)),
 }
 CORE = (
     "nvim",
@@ -113,6 +128,30 @@ def command(tool, pm):
     if os.geteuid() != 0 and pm != "brew":
         base = ("sudo", *base)
     return (*base, *pkg.split())
+
+
+def missing_extras():
+    return [
+        name
+        for name, (_, programs) in EXTRAS.items()
+        if not any(shutil.which(program) for program in programs)
+    ]
+
+
+def extra_needs(selected):
+    # Snacks converts PDF and LaTeX output through ImageMagick.
+    selected = set(selected)
+    if "latex" in selected:
+        selected.add("pdf")
+    if selected.intersection(("pdf", "mermaid")):
+        selected.add("images")
+    pm = manager()
+    items = []
+    for name in missing_extras():
+        if name in selected:
+            label, programs = EXTRAS[name]
+            items.append(Need(programs[0], command(programs[0], pm), label))
+    return items
 
 
 def nvim_supported():

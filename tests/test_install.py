@@ -175,11 +175,24 @@ exit "${EDITOR_STATUS:-0}" """,
         self.assertFalse(packages.exists())
         self.invoke("install", "--dependencies", "automatic", "--yes")
         self.assertIn("ripgrep", packages.read_text())
+        self.assertNotIn("ghostscript", packages.read_text())
+        before = packages.read_text()
+        plan = self.invoke("install", "--extras", "latex", "fd", "--dry-run")
+        self.assertIn("ghostscript", plan)
+        self.assertEqual(before, packages.read_text())
+        self.invoke("install", "--extras", "pdf", "--dependencies", "automatic", "--yes")
+        self.assertIn("ghostscript", packages.read_text())
+        self.assertNotIn("extras", json.loads(self.prefs.read_text()))
         self.assertIn("ripgrep", (self.state / "install.log").read_text())
         self.invoke("export", "auto.toml")
         prior = packages.read_bytes()
         self.invoke("install", "--profile", "auto.toml", "--yes")
         self.assertEqual(packages.read_bytes(), prior)
+
+    def test_reject_unknown_extras_before_changes(self):
+        out = self.invoke("install", "--extras", "not-a-package", "--yes", ok=False)
+        self.assertIn("invalid choice", out)
+        self.assertFalse(self.prefs.exists())
 
     def test_shell_refuses_unknown_helper(self):
         self.install("--preset", "minimal")

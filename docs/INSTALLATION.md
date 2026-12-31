@@ -46,7 +46,9 @@ From the checkout, run the installer in a terminal.
    row or group and **Enter** to continue. Press **q** to go back or exit.
 3. Keep **Side by side** to preserve the normal editor command. See
    [default routing](#switch-the-default-editor) for the other choice.
-4. Review paths, features and package commands. Confirm the plan. Assisted
+4. If any [optional tools](#optional-tools) are missing, select the ones
+   you want. Press **Space** to toggle, **Enter** to review or **q** to cancel.
+5. Review paths, features and package commands. Confirm the plan. Assisted
    mode asks again before each system command. Declining leaves the tool
    available for manual installation later.
 
@@ -105,6 +107,39 @@ runs inside the apogee profile. Allow more time on slow connections with
 `APOGEE_TIMEOUT` in seconds. Set `APOGEE_VERBOSE=1` for full tool output.
 Store installation logs privately. The manager's own event log lives under
 `apogee/manager/install.log` in the XDG state directory.
+
+### Optional tools
+
+The interactive checklist preselects `fd` when Python is selected and
+the tool is missing. You can deselect it. All other extras start unchecked.
+Each choice applies only to the current install. Imported profiles and
+unattended installs never select extras by themselves.
+
+| Choice | Purpose | Programs |
+| --- | --- | --- |
+| `fd` | File search and the Python environment picker | fd or fdfind |
+| `monitor` | **Space t t** opens a system monitor | bottom (btm) |
+| `images` | Convert images for terminal previews | ImageMagick |
+| `pdf` | Render PDF pages | Ghostscript and images |
+| `latex` | Render math | Tectonic or pdflatex and PDF support |
+| `mermaid` | Render diagrams | Mermaid CLI, a browser and images |
+
+Preview the commands for selected extras from the checkout.
+
+```sh
+./bin/install --extras fd monitor images pdf latex mermaid --dry-run
+```
+
+The plan includes missing dependencies once. The usual manual, assisted
+and automatic package rules still apply. If a package has no entry for
+your system, follow the manual hint. Run `apogee doctor` to check which
+commands are available. Missing extras do not fail this check.
+
+Use a graphics-capable terminal such as Kitty for previews. The first
+LaTeX conversion may download packages. Mermaid needs a compatible
+browser. On macOS, ApogeeNvim can use Google Chrome in Applications for
+Mermaid when `PUPPETEER_EXECUTABLE_PATH` is unset. Other tools keep their
+own browser choices.
 
 ### Switch the default editor
 

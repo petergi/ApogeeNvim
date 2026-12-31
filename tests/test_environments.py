@@ -44,6 +44,29 @@ class EnvironmentTests(unittest.TestCase):
         for name in ("full", "minimal", "legacy", "recommended"):
             self.assertFalse(env.preset(name)["ai"])
 
+    def test_optional_packages_and_alternative_executables(self):
+        with patch.object(dependencies, "manager", return_value="apt-get"), patch.object(
+            dependencies.shutil, "which", side_effect=lambda tool: tool in ("fdfind", "convert", "pdflatex")
+        ):
+            items = dependencies.extra_needs(["fd", "latex", "pdf", "mermaid"])
+            self.assertEqual([item.tool for item in items], ["gs", "mmdc"])
+            self.assertEqual(items[0].command[-1], "ghostscript")
+            self.assertFalse(items[1].command)
+            self.assertFalse(any(item.required for item in items))
+        for manager, expected in zip(dependencies.MANAGERS, ("fd", "fd-find", "fd-find", "fd")):
+            self.assertEqual(dependencies.command("fd", manager)[-1], expected)
+
+    def test_optional_preview_dependencies_are_unique(self):
+        with patch.object(dependencies, "manager", return_value="brew"), patch.object(
+            dependencies.shutil, "which", return_value=None
+        ):
+            self.assertEqual(dependencies.extra_needs([]), [])
+            tools = dependencies.extra_needs(["latex", "pdf", "mermaid", "monitor", "latex"])
+            self.assertEqual(
+                [item.command[-1] for item in tools],
+                ["bottom", "imagemagick", "ghostscript", "tectonic", "mermaid-cli"],
+            )
+
     def test_apt_skips_known_incompatible_neovim(self):
         for version, offer in (
             ("0.10.4-8", False),

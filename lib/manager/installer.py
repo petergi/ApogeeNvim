@@ -99,6 +99,26 @@ def choose():
     return environments.validate(prefs)
 
 
+def choose_extras(prefs):
+    missing = dependencies.missing_extras()
+    if not missing:
+        return []
+    menu = ["zsh", "-f", str(ROOT / "lib/terminal/setup.zsh"), "extras"]
+    for name, (label, _) in dependencies.EXTRAS.items():
+        recommended = name == "fd" and "python" in prefs["enabled"]
+        state = "missing" if recommended else "optional"
+        menu.extend([name, label, state if name in missing else "ok"])
+    result = subprocess.run(menu, check=False, stdout=subprocess.PIPE, text=True)
+    lines = result.stdout.splitlines()
+    if result.returncode or any(name not in missing for name in lines[1:]):
+        raise Error("Could not read the optional tool selection.")
+    if not lines:
+        return None
+    if lines[0] != "extras":
+        raise Error("Unexpected response from the tool menu.")
+    return lines[1:]
+
+
 def selection(args):
     if args.profile:
         prefs = environments.import_profile(args.profile.expanduser())
@@ -113,6 +133,10 @@ def selection(args):
         prefs = choose()
         if prefs is None:
             return None
+        if args.extras is None:
+            args.extras = choose_extras(prefs)
+            if args.extras is None:
+                return None
     elif PREFS.is_file() or link_status(PROFILE, ROOT) == "linked":
         prefs = environments.load()
     else:
@@ -313,6 +337,12 @@ def doctor():
         bad |= any(item.required for item in missing)
     else:
         print("  Ready      Editor prerequisites and selected runtimes found")
+    extras = dependencies.missing_extras()
+    if extras:
+        print("  Optional tools missing   " + ", ".join(extras))
+        print("  Review options with apogee install --help.")
+    else:
+        print("  Optional tools   All commands found")
     for kind, folder in (("Plugins", "lazy"), ("Mason", "mason/packages")):
         path = DATA / "apogee" / folder
         total = sum(child.is_dir() for child in path.iterdir()) if path.is_dir() else 0
@@ -351,6 +381,12 @@ def options(cmd):
         )
         p.add_argument("--dependencies", choices=("manual", "assisted", "automatic"))
         p.add_argument("--theme", dest="colorscheme", choices=environments.THEMES)
+        p.add_argument(
+            "--extras",
+            nargs="+",
+            choices=tuple(dependencies.EXTRAS),
+            help="include optional tools and their preview dependencies for this run",
+        )
         p.add_argument(
             "--font",
             action="store_true",
@@ -416,7 +452,11 @@ def main(cmd, argv):
             print(
                 "  Private local.lua runs at editor startup, including during provisioning."
             )
-        commands = dependencies.review(dependencies.needs(prefs, args.font))
+        needs = dependencies.needs(prefs, args.font)
+        if args.extras:
+            print("  Optional tools ", ", ".join(dict.fromkeys(args.extras)))
+            needs.extend(dependencies.extra_needs(args.extras))
+        commands = dependencies.review(needs)
         if args.provision:
             print(
                 "  Provisioning   Launch headless Neovim and download plugins and tools"
@@ -451,6 +491,11 @@ def main(cmd, argv):
             print("Use apogee doctor to review suggested fixes before launching.")
         else:
             print("Ready to launch with apogee. Keep this checkout in place.")
+        if cmd == "install" and args.extras:
+            pending = dependencies.extra_needs(args.extras)
+            if pending:
+                names = ", ".join(item.tool for item in pending)
+                print("Optional tools still missing:", names)
         if Path(shutil.which("apogee") or ".").resolve() != LAUNCHER.resolve():
             print(f"Add {LAUNCHER.parent} to PATH first.")
         if prefs.get("install_mode") == "default":

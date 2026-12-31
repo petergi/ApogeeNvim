@@ -3,6 +3,21 @@
 set -u
 exec 3>&1 1>&2
 source "${0:A:h}/choice.zsh" || exit 1
+if [[ $1 == extras ]]; then
+  shift
+  add head "Optional tools" '' '' 0
+  while (( $# >= 3 )); do
+    add_task "$1" "$2" "$3" || exit 2
+    shift 3
+  done
+  open_screen || exit 1
+  pick || exit 0
+  print -ru3 -- extras
+  for ((i=2; i<=count; ++i)); do
+    if [[ $sel[i] == 1 ]]; then print -ru3 -- "$name[i]"; fi
+  done
+  exit 0
+fi
 presets=(recommended minimal full custom import)
 labels=("Recommended" "Minimal" "Full" "Choose environments" "Import a profile")
 details=("Match installed development tools" "Core editor without language packs" "All environments, including games" "Select languages and tools individually" "Load a saved .toml file")

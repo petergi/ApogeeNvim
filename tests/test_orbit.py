@@ -347,6 +347,12 @@ printf 'Launched %s with %s\\n' "$NVIM_APPNAME" "$1"
                 "TERM": "xterm-256color",
                 "NO_COLOR": "1",
             }
+            # Give every host the same optional tools screen, even if fd is installed.
+            tools = Path(home) / "bin"
+            tools.mkdir()
+            for tool in ("zsh", "python3", "dirname", "stty"):
+                (tools / tool).symlink_to(shutil.which(tool))
+            env["PATH"] = str(tools)
             with terminal(["--dependencies", "manual"], env, "install") as (fd, seen):
                 seen(b"Install ApogeeNvim")
                 os.write(fd, b"jjj\r")
@@ -359,6 +365,23 @@ printf 'Launched %s with %s\\n' "$NVIM_APPNAME" "$1"
                 seen(b"1 chosen")
                 os.write(fd, b"\r")
                 seen(b"Launch preference")
+                os.write(fd, b"\r")
+                seen(b"Optional tools")
+                os.write(fd, b"q")
+            self.assertFalse((Path(home) / ".config").exists())
+            self.assertFalse((Path(home) / ".local").exists())
+            with terminal(["--dependencies", "manual"], env, "install") as (fd, seen):
+                seen(b"Install ApogeeNvim")
+                os.write(fd, b"jjj\r")
+                seen(b"Choose what to install")
+                os.write(fd, b"njj ")
+                seen(b"1 chosen")
+                os.write(fd, b"\r")
+                seen(b"Launch preference")
+                os.write(fd, b"\r")
+                seen(b"Optional tools")
+                os.write(fd, b"jj ")
+                seen(b"2 chosen")
                 os.write(fd, b"\r")
                 seen(b"Apply this plan?")
                 os.write(fd, b"y\r")
