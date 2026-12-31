@@ -62,6 +62,49 @@ Java, Kotlin and SQL provide basic editing support. They have no bundled
 test or debugging workflow here. Java and Kotlin require a JDK. Database
 connections are private and must be configured separately.
 
+## Java, Kotlin and SQL
+
+Open the project root, then a source file. Press **Space l i** to check
+the attached server. Allow the first project import to finish.
+
+| Project | Source file | Check |
+| --- | --- | --- |
+| Java | Java under Maven or Gradle | `jdtls` and `gd` on a method call |
+| Kotlin | Kotlin under Gradle | `kotlin_language_server` and `gd` on a call |
+| SQL | SQL query | `sqls` and **Space l f** to format a statement |
+
+### When the Java and Kotlin servers need different JDKs
+
+On Apple Silicon, JDT LS 1.64 required JDK 25. Kotlin Language Server
+1.3.13 rejected that runtime but worked with JDK 21. Both servers resolved
+definitions in one editor with the following setup.
+
+Start ApogeeNvim with `JAVA_HOME` pointing to JDK 25. Set
+`JDK21_HOME` to the JDK 21 home directory in the same environment.
+Each directory should contain `bin/java`.
+
+Add this block **before** the return statement in your
+[private local.lua](CUSTOMIZATION.md#private-preferences).
+
+```lua
+if vim.env.JDK21_HOME then
+  vim.lsp.config("kotlin_language_server", {
+    cmd_env = { JAVA_HOME = vim.env.JDK21_HOME },
+  })
+end
+```
+
+Restart the editor. The override changes only the Kotlin server's
+runtime. Project builds keep their own toolchain settings.
+
+### SQL connections
+
+Formatting works without a database. To see tables, configure sqls in
+your private `$XDG_CONFIG_HOME/sqls/config.yml` or `~/.config/sqls/config.yml`
+if the environment variable is unset. Use an absolute database path for
+SQLite. Keep connection details outside shared projects. The test used a
+disposable SQLite file and verified that sqls listed the expected table.
+
 ## Check readiness
 
 After the editor has finished setting up, run the environment checks.

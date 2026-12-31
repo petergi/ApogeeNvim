@@ -33,12 +33,22 @@ superseded. Available plugins load when needed. For a missing active plugin,
 open **Space p s** and inspect the installation messages. Check connectivity,
 available disk space and build tools before trying another launch.
 
+## Rust tests and TOML
+
+If test discovery reports a deprecated `client.request`, check the installed
+`nvim-nio` revision in the plugin manager. The distribution pins the
+[upstream fix](https://github.com/nvim-neotest/nvim-nio/pull/34).
+An existing plugin checkout may still be on v1.10.1. After applying the
+distribution pin, restart and try **Space T t** on a Rust test.
+
+Rust and DevOps request Tombi. If automatic setup is paused, open Mason
+with **Space p m**, search for `tombi`, install it and restart the editor.
+Check **Space l i** in a TOML file. Tombi handles formatting and hover.
+Existing Taplo packages can stay installed. In a Cargo manifest, the
+crates plugin can also attach and provide dependency details.
+
 ## Known limitations
 
-- Some Rust tests on Neovim 0.13 print a deprecated client.request warning.
-  Check the result separately. Launching and debugging the sample succeeded.
-- The TOML configuration warns about Taplo deprecation. Migration to Tombi
-  needs separate testing.
 - JavaScript debugging requires a launch configuration. Installing an
   adapter alone does not define the entry point or source maps.
 - F# and Visual Basic have adapter registration only. C# has full language
