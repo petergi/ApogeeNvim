@@ -5,34 +5,27 @@ on:
       target:
         description: Platform to test
         type: choice
-        options: [all, mac, wsl, intel-editor]
-        default: all
+        options: [standard, mac, wsl, intel-editor, intel-brew]
+        default: standard
 permissions:
   contents: read
 jobs:
   mac:
-    if: inputs.target == 'all' || inputs.target == 'mac'
-    name: Homebrew (${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15-intel
-            arch: x86_64
-          - runner: macos-15
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    if: inputs.target == 'standard' || inputs.target == 'mac' || inputs.target == 'intel-brew'
+    # Source builds on Intel can exceed the standard job's time budget.
+    name: Homebrew (${{ inputs.target == 'intel-brew' && 'x86_64' || 'arm64' }})
+    runs-on: ${{ inputs.target == 'intel-brew' && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: ${{ inputs.target == 'intel-brew' && 120 || 25 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Test real installs with a fresh profile
         env:
-          EXPECTED_ARCH: ${{ matrix.arch }}
+          EXPECTED_ARCH: ${{ inputs.target == 'intel-brew' && 'x86_64' || 'arm64' }}
         run: sh tests/platform/install.sh macos "$EXPECTED_ARCH"
   wsl:
-    if: inputs.target == 'all' || inputs.target == 'wsl'
+    if: inputs.target == 'standard' || inputs.target == 'wsl'
     name: Ubuntu on WSL2
     runs-on: windows-2025
     timeout-minutes: 25
@@ -57,7 +50,7 @@ jobs:
           wsl.exe -d Ubuntu-24.04 -u root --cd "$env:GITHUB_WORKSPACE" --exec sh -ec 'tar -xOf apogee.tar tests/platform/wsl.sh > /tmp/run-wsl.sh; exec sh /tmp/run-wsl.sh'
           exit $LASTEXITCODE
   intel-editor:
-    if: inputs.target == 'all' || inputs.target == 'intel-editor'
+    if: inputs.target == 'standard' || inputs.target == 'intel-editor'
     name: Intel Mac first launch with upstream binaries
     runs-on: macos-15-intel
     timeout-minutes: 15
