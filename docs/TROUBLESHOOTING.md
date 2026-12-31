@@ -3,6 +3,22 @@
 Press **Space p h** to check profile paths, installed plugins, pending Mason
 tools and external programs. A missing SDK matters only for its projects.
 
+## Full Neovim health report
+
+Run `:checkhealth` inside ApogeeNvim for all plugin and Neovim checks.
+A graphics protocol error concerns inline previews in that terminal.
+Run the check in Kitty to verify graphics support. See
+[optional tools](INSTALLATION.md#optional-tools) for the converters.
+
+The Python, Node, Ruby and Perl providers run plugins written for those
+hosts. Python editing, tests and debugging here use language tools and
+debugpy. You can leave the host providers absent unless a plugin needs
+one. Mason also checks package managers for languages you may never use.
+
+The bundled plugins require no LuaRocks builds. ApogeeNvim enables
+lazy.nvim's rock support when it finds LuaRocks on PATH or in its existing
+profile installation. Restart after installing LuaRocks for a custom plugin.
+
 ## Installation checks
 
 Run `apogee doctor` in your shell for missing tools or links. If installation

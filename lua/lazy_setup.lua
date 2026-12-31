@@ -20,6 +20,12 @@ require("lazy").setup({
   { import = "plugins" },
 } --[[@as LazySpec]], {
   lockfile = require("apogee.lock").path(),
+  -- The bundled plugins need no rock builds. Keep existing system and
+  -- profile LuaRocks installations available without bootstrapping another.
+  rocks = {
+    enabled = vim.fn.executable "luarocks" == 1
+      or vim.fn.executable(vim.fn.stdpath "data" .. "/lazy-rocks/hererocks/bin/luarocks") == 1,
+  },
   local_spec = false, -- Use only trusted config from this profile.
   install = { colorscheme = { "astrotheme", "habamax" } },
   ui = { backdrop = 100 },
