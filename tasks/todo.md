@@ -42,3 +42,9 @@ enabled. A native Arch installation still needs a separate test.
   on fresh Linux machines.
 - [ ] With separate consent, test authenticated AI requests using disposable
   project data and each client's own account.
+
+## Orbit backlog
+
+- [ ] Add **Remove install** to the Orbit menu and CLI. Preview the exact
+  paths and affected defaults before confirmation. Offer a recoverable
+  backup, protect the active profile and leave shared files untouched.
