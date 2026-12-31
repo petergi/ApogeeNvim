@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib" / "manager"))
+import dependencies
 import environments as env
 import portable
 from common import Error
@@ -42,6 +43,29 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotIn("java", env.load()["enabled"])
         for name in ("full", "minimal", "legacy", "recommended"):
             self.assertFalse(env.preset(name)["ai"])
+
+    def test_apt_skips_known_incompatible_neovim(self):
+        for version, offer in (
+            ("0.10.4-8", False),
+            ("1:0.12.1-1", False),
+            ("0.13.0-1", True),
+            ("1:0.14.0-1", True),
+        ):
+            output = f"neovim:\n  Installed: (none)\n  Candidate: {version}\n"
+            with self.subTest(version=version), patch.object(
+                dependencies, "manager", return_value="apt-get"
+            ), patch.object(
+                dependencies.shutil, "which", return_value=None
+            ), patch.object(
+                dependencies.subprocess, "run", return_value=Mock(stdout=output, returncode=0)
+            ):
+                items = dependencies.needs(env.preset("minimal"))
+                nvim = next(i for i in items if i.tool == "nvim")
+                self.assertTrue(nvim.required)
+                self.assertEqual(bool(nvim.command), offer)
+                if not offer:
+                    self.assertIn("0.13", nvim.reason)
+                self.assertTrue(next(i for i in items if i.tool == "rg").command)
 
     def test_changes_validate_all_names_before_writing(self):
         before = Mock()

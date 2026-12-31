@@ -12,6 +12,7 @@ from pathlib import Path
 
 import environments
 
+MIN_NVIM = (0, 13)
 # Entries follow MANAGERS in order. An empty entry means manual setup.
 MANAGERS = ("brew", "apt-get", "dnf", "pacman")
 PACKAGES = {
@@ -126,9 +127,26 @@ def nvim_supported():
             timeout=5,
         )
         match = re.match(r"NVIM v(\d+)\.(\d+)", result.stdout)
-        return bool(match and tuple(map(int, match.groups())) >= (0, 13))
+        return bool(match and tuple(map(int, match.groups())) >= MIN_NVIM)
     except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def apt_neovim_too_old():
+    """Keep the normal plan when APT has no local version information."""
+    try:
+        policy = subprocess.run(
+            ["apt-cache", "policy", "neovim"],
+            env=dict(os.environ, LC_ALL="C"),
+            text=True,
+            capture_output=True,
+            timeout=5,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    match = re.search(r"(?m)^\s*Candidate:\s+(?:\d+:)?(\d+)\.(\d+)", policy.stdout)
+    return bool(match and tuple(map(int, match.groups())) < MIN_NVIM)
 
 
 def needs(prefs, font=False):
@@ -159,6 +177,9 @@ def needs(prefs, font=False):
         if path and tool not in ("font", "python-venv"):
             if tool == "nvim" and not nvim_supported():
                 result.append(Need(tool, (), HINTS[tool], True))
+            continue
+        if tool == "nvim" and pm == "apt-get" and apt_neovim_too_old():
+            result.append(Need(tool, (), "APT offers an older Neovim. " + HINTS[tool], True))
             continue
         hint = HINTS.get(tool, f"Make {tool} available on PATH.")
         if tool == "font" and system() == "WSL2":

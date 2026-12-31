@@ -13,9 +13,13 @@ missing packages. Use a Nerd Font for icons. On macOS, install the Command
 Line Tools for the compiler. On Linux, check that your package manager
 offers a sufficiently recent Neovim. Each language needs its own runtime.
 
-The preview has been tested on Apple Silicon macOS and Debian Linux ARM64.
-The package suggestions for Fedora, Arch and WSL need native validation.
-Windows without WSL is outside this preview.
+Check the [platform results](../tasks/todo.md) before choosing automatic
+package installation. Windows without WSL is outside this preview.
+
+Debian 13 offered Neovim 0.10.4 in testing. If APT reports an older
+candidate, the installer leaves Neovim for manual setup. Install Neovim
+0.13 or later on PATH before provisioning. If package metadata is missing,
+the installer cannot check the candidate in advance.
 
 The plan shows the package mode that applies to this run, the update
 channel and the backup reminder. Imported preferences alone never approve
