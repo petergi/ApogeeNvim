@@ -16,14 +16,12 @@ end
 
 local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
 
-if not vim.uv.fs_stat(lazypath) then
-  -- stylua: ignore
-  local result = vim.fn.system({ "git", "clone", "--filter=blob:none", "https://github.com/folke/lazy.nvim.git", "--branch=stable", lazypath })
-  if vim.v.shell_error ~= 0 then
-    -- stylua: ignore
-    vim.api.nvim_echo({ { ("Error cloning lazy.nvim:\n%s\n"):format(result), "ErrorMsg" }, { "Press any key to exit...", "MoreMsg" } }, true, {})
-    if #vim.api.nvim_list_uis() > 0 then vim.fn.getchar() end
+if not vim.uv.fs_lstat(lazypath) then
+  local ok, err = pcall(function() require("apogee.bootstrap").install(lazypath) end)
+  if not ok then
+    vim.api.nvim_err_writeln("Cannot install the pinned lazy.nvim revision. " .. tostring(err))
     vim.cmd "cquit 1"
+    return
   end
 end
 

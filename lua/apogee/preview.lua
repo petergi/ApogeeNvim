@@ -4,7 +4,11 @@ local M = {}
 
 function M.build(plugin)
   local app = vim.fs.joinpath(plugin.dir, "app")
-  local cmd = { "npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock" }
+  -- Use a frozen npm graph when the upstream checkout supplies one.
+  local locked = vim.uv.fs_stat(vim.fs.joinpath(app, "package-lock.json"))
+    or vim.uv.fs_stat(vim.fs.joinpath(app, "npm-shrinkwrap.json"))
+  local cmd = { "npm", locked and "ci" or "install", "--ignore-scripts", "--no-audit", "--no-fund" }
+  if not locked then table.insert(cmd, "--no-package-lock") end
   local result = vim.system(cmd, { cwd = app }):wait(90000)
   if result.code ~= 0 then error "Markdown preview needs npm and access to the npm registry." end
 end

@@ -139,6 +139,39 @@ class EnvironmentTests(unittest.TestCase):
         return result.returncode, result.stdout + result.stderr
 
     @unittest.skipUnless(shutil.which("nvim"), "Neovim is unavailable")
+    def test_bootstrap_requires_the_locked_manager_before_loading(self):
+        config = self.home / "config/apogee"
+        config.mkdir(parents=True)
+        shutil.copyfile(ROOT / "lazy-lock.json", config / "lazy-lock.json")
+        rc, out = self._run_nvim(
+            "-l",
+            "-",
+            GIT_DIR="other",
+            fixture="""
+            local boot = dofile("lua/apogee/bootstrap.lua")
+            local target = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+            local pin = vim.json.decode(table.concat(vim.fn.readfile("lazy-lock.json")))["lazy.nvim"].commit
+            local revision = string.rep("0", 40)
+            local calls = 0
+            vim.system = function(argv, opts)
+              assert(argv[1]=="git" and argv[3]=="core.hooksPath=/dev/null")
+              assert(opts.clear_env and opts.env.GIT_ALLOW_PROTOCOL=="https" and not opts.env.GIT_DIR)
+              calls = calls + 1
+              if vim.tbl_contains(argv, "checkout") then assert(argv[#argv] == pin) end
+              return {wait=function() return {code=0,stdout=revision} end}
+            end
+            assert(not pcall(boot.install,target))
+            assert(not vim.uv.fs_stat(target) and calls==3)
+            revision=pin
+            boot.install(target)
+            assert(vim.uv.fs_stat(target) and calls==6)
+            print("Verified first-run manager pin")
+        """,
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Verified first-run manager pin", out)
+
+    @unittest.skipUnless(shutil.which("nvim"), "Neovim is unavailable")
     def test_private_pins_per_checkout_and_selection(self):
         config = self.home / "config" / "apogee"
         config.mkdir(parents=True)
