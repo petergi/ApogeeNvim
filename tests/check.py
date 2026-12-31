@@ -1,5 +1,6 @@
 """Offline integrity checks for the distribution and its Markdown catalogues."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -36,7 +37,30 @@ for folder in [ROOT, DOCS, DOCS / "languages", ROOT / "tasks"]:
                 )
             links += 1
 
-pins = set(json.loads((ROOT / "lazy-lock.json").read_text()))
+lock = json.loads((ROOT / "lazy-lock.json").read_text())
+pins = set(lock)
+check("lazy.nvim" in lock, "Missing lazy.nvim bootstrap pin")
+for name, spec in lock.items():
+    check(
+        re.fullmatch(r"[a-f0-9]{40}", spec.get("commit", "")),
+        f"Missing full commit pin for {name}",
+    )
+bundle = ROOT / "vendor" / "lyra"
+digests = dict(
+    line.split() for line in (bundle / "SHA256SUMS").read_text().splitlines()
+)
+files = {p.name for p in bundle.iterdir() if p.name not in {"README.md", "SHA256SUMS"}}
+check(
+    set(digests.values()) == files, "Unexpected bundled files or missing Lyra checksum"
+)
+for name in files:
+    item = bundle / name
+    check(
+        not item.is_symlink()
+        and item.is_file()
+        and digests.get(hashlib.sha256(item.read_bytes()).hexdigest()) == name,
+        f"Lyra checksum mismatch for {name}",
+    )
 catalogue = (DOCS / "PLUGINS.md").read_text()
 plugins = re.findall(
     r"^### \[([^\]]+)\]\(https://github.com/[^)]+\)", catalogue, re.MULTILINE
