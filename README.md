@@ -25,6 +25,10 @@ editor, or **Full** to enable every development environment. You can also
 select individual languages or import an existing profile. Review the
 proposed changes before accepting them. AI integrations start off.
 
+The [optional tools](docs/INSTALLATION.md#optional-tools) checklist offers
+file search, a system monitor and document previews. With Python and
+`fd` installed, press **Space l v** to select a virtual environment.
+
 Keep the checkout in place and put `~/.local/bin` on PATH. The installer
 links the checkout to `~/.config/apogee` and adds `~/.local/bin/apogee`
 by default. It refuses to overwrite existing files. Use `apogee .` in a
@@ -83,7 +87,7 @@ In a file, press Esc and then each key in order. Pause after Space for help.
 | **l** | **Space p l** | [Language workflows](docs/PROJECTS.md) |
 | **h** | **Space p h** | [Health and missing tools](docs/TROUBLESHOOTING.md) |
 
-The plugin catalogue covers 88 locked plugins and one conditional
+The plugin catalogue covers 89 locked plugins and one conditional
 integration. Mason manages external programs. Its search shows the programs
 installed in your profile. With DevOps enabled, try the `cronstrue`
 [30-second example](docs/MASON.md#try-a-tool-in-30-seconds).
@@ -110,7 +114,7 @@ separately.
 
 ## Project status
 
-Version 0.2.2 is a preview. See the [test results and remaining checks](tasks/todo.md)
+Version 0.3.0 is a preview. See the [test results and remaining checks](tasks/todo.md)
 for platform coverage. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).

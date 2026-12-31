@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 preview
+
+- Offer optional search, monitoring and preview tools during setup.
+- Pin the Python environment picker and document **Space l v**.
+- Let Mermaid use installed Chrome on macOS for diagram previews.
+- Detect existing LuaRocks support and update the file operation integration
+  for Neovim 0.13.
+
 ## 0.2.2 preview
 
 - Keep dashboard shortcuts visible when the terminal narrows or changes size.
