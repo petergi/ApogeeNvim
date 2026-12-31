@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 preview
+
+- Show the running ApogeeNvim version in the upper-right corner of the
+  full-screen and inline workspace menus.
+
 ## 0.4.0 preview
 
 - Bundle [Orbit v0.1.0](https://github.com/petergi/orbit-nvim/releases/tag/v0.1.0)

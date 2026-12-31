@@ -14,15 +14,21 @@ elif [[ -n $cyan && ${TERM:-dumb} == *256color* ]]; then
   esac
 fi
 
+menu_version=''
 choice_screen() {
-  local i first last limit label
+  local i first last limit label heading=$title badge=''
   measure 70
   frame=()
   [[ $screen_mode == inline ]] || frame+=("")
   if [[ $screen_mode == full ]] && ((rows >= 21 && cols >= 54)); then
     frame+=("    $accent✦$off  ${bold}A P O G E E$off   ${dim}N V I M$off" "")
   fi
-  box_top "$title" ""
+  if [[ -n $menu_version ]]; then
+    # Lyra uses six columns for the border and spaces around the two labels.
+    (( ${#heading} + ${#menu_version} + 6 > width )) && heading=Menu
+    (( ${#heading} + ${#menu_version} + 6 <= width )) && badge="$dim$menu_version"
+  fi
+  box_top "$heading" "$badge"
   limit=$((rows - ${#frame} - 8))
   ((limit < 1)) && limit=1
   first=$((at > limit ? at - limit + 1 : 1))

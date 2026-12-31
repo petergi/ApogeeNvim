@@ -283,12 +283,30 @@ class PickerTests(unittest.TestCase):
             env = {"HOME": home, "PATH": os.environ["PATH"], "LANG": "en_US.UTF-8",
                    "TERM": "xterm-256color", "NO_COLOR": "1"}
             with terminal(["--inline"], env, action="menu") as (fd, seen):
-                seen(b"Workspace")
+                version = (ROOT / "VERSION").read_text().strip()
+                seen(f" v{version} ─╮".encode())
                 os.write(fd, b"j")
                 seen("❯ Orbit".encode())
                 os.write(fd, b"q")
                 seen(b"\x1b[?25h")
             self.assertFalse((Path(home) / ".config/apogee").exists())
+
+    @unittest.skipUnless(shutil.which("zsh"), "interactive menu requires Zsh")
+    def test_workspace_version_fits_on_resize(self):
+        with tempfile.TemporaryDirectory(prefix="workspace ") as home:
+            env = {"HOME": home, "PATH": os.environ["PATH"], "LANG": "en_US.UTF-8",
+                   "TERM": "xterm-256color", "APOGEE_THEME": "mono"}
+            version = "v" + (ROOT / "VERSION").read_text().strip()
+            with terminal([], env, action="menu", columns=80) as (fd, seen):
+                for columns in (80, 32, 26, 60):
+                    if columns != 80:
+                        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, columns, 0, 0))
+                    width = min(columns - 6, 70)
+                    title = "Workspace" if len(version) + 15 <= width else "Menu"
+                    bars = "─" * (width - len(title) - len(version) - 6)
+                    seen(f"╭─ {title} {bars} {version} ─╮".encode())
+                os.write(fd, b"q")
+                seen(b"\x1b[?25h")
 
     @unittest.skipUnless(shutil.which("zsh"), "interactive picker requires Zsh")
     def test_picker(self):

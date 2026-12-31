@@ -44,8 +44,9 @@ with your own trusted Git signing configuration.
 ## Manage your setup
 
 Run `apogee menu` for the full-screen menu. Use `apogee menu --inline`
-to choose an action below your terminal prompt. Selecting an action clears
-the inline menu and starts that action in its usual display mode. The bundled
+to choose an action below your terminal prompt. Both menus show the running
+ApogeeNvim version in the top-right corner. Selecting an action clears the
+inline menu and starts that action in its usual display mode. The bundled
 [Lyra toolkit](vendor/lyra/README.md) provides the menus. Opening a file
 goes straight to Neovim without starting the manager.
 
@@ -120,7 +121,7 @@ separately.
 
 ## Project status
 
-Version 0.4.0 is a preview. See the [platform test results](tasks/todo.md)
+Version 0.4.1 is a preview. See the [platform test results](tasks/todo.md)
 for coverage of Homebrew, WSL2 and Linux package managers. Contributors can
 [repeat the installation checks](CONTRIBUTING.md#platform-checks) on fresh
 virtual machines. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),

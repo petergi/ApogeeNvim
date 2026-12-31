@@ -2,6 +2,12 @@
 set -u
 source "${0:A:h}/choice.zsh" || exit 1
 title="Workspace"
+if [[ -f $ROOT/VERSION && -r $ROOT/VERSION ]]; then
+  release=$(<"$ROOT/VERSION")
+  if [[ $release == <->.<->.<->* && $release != *[^a-zA-Z0-9.+-]* ]]; then
+    menu_version="v$release"
+  fi
+fi
 labels=("Launch ApogeeNvim" "Orbit" "Environments" "Health" "Customize" "Backups" "Check for updates" "Documentation")
 details=("Open the editor in this directory" "Switch, clone or inspect a profile" "Review active language packs" "Check the installation and runtime dependencies" "Choose components and review changes" "List recovery snapshots" "Query the configured release source" "Open the getting started guide")
 open_screen "${1-full}" || exit 1
