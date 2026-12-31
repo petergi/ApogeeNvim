@@ -1,0 +1,48 @@
+name: Platform installs
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: Homebrew (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test real installs with a fresh profile
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: sh tests/platform/install.sh macos "$EXPECTED_ARCH"
+  wsl:
+    name: Ubuntu on WSL2
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install a fresh WSL2 distribution
+        shell: pwsh
+        run: |
+          wsl.exe --version
+          wsl.exe --set-default-version 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          wsl.exe --install -d Ubuntu-24.04 --web-download --no-launch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Run the Linux installer under the WSL2 kernel
+        shell: pwsh
+        run: |
+          git archive --format=tar -o apogee.tar HEAD
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          wsl.exe -d Ubuntu-24.04 -u root --cd "$env:GITHUB_WORKSPACE" --exec sh -ec 'tar -xOf apogee.tar tests/platform/wsl.sh > /tmp/run-wsl.sh; exec sh /tmp/run-wsl.sh'
+          exit $LASTEXITCODE
