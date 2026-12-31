@@ -4,7 +4,10 @@ An [AstroNvim](https://github.com/AstroNvim/AstroNvim) v7 distribution for
 Neovim 0.13. Search for a task, see which plugin or program handles it, and
 open the matching instructions without leaving your file.
 
-![ApogeeNvim start screen with Orbit and guide shortcuts](docs/images/home.png)
+The start screen shows the running ApogeeNvim version beside the logo
+and the Neovim and AstroNvim versions below it.
+
+![ApogeeNvim start screen with versions, Orbit and guide shortcuts](docs/images/home.png)
 
 ## Start alongside your current editor
 
@@ -103,7 +106,7 @@ separately.
 
 ## Project status
 
-Version 0.2.0 is a preview. The installer has been tested on Apple Silicon
+Version 0.2.1 is a preview. The installer has been tested on Apple Silicon
 macOS and Debian Linux ARM64. WSL2 still needs a native test. See [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).

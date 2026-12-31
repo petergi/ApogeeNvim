@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 preview
+
+- Show the running ApogeeNvim version beside the new start screen logo.
+- Show the Neovim and AstroNvim versions below it without adding a row.
+- Check all three versions in the editor smoke test.
+
 ## 0.2.0 preview
 
 - Added an inline workspace menu while retaining the full-screen default.
