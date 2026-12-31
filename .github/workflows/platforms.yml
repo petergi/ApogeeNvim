@@ -1,9 +1,17 @@
 name: Platform installs
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Platform to test
+        type: choice
+        options: [all, mac, wsl]
+        default: all
 permissions:
   contents: read
 jobs:
   mac:
+    if: inputs.target != 'wsl'
     name: Homebrew (${{ matrix.arch }})
     strategy:
       fail-fast: false
@@ -24,6 +32,7 @@ jobs:
           EXPECTED_ARCH: ${{ matrix.arch }}
         run: sh tests/platform/install.sh macos "$EXPECTED_ARCH"
   wsl:
+    if: inputs.target != 'mac'
     name: Ubuntu on WSL2
     runs-on: windows-2025
     timeout-minutes: 25
@@ -42,7 +51,8 @@ jobs:
       - name: Run the Linux installer under the WSL2 kernel
         shell: pwsh
         run: |
-          git archive --format=tar -o apogee.tar HEAD
+          # Preserve Unix line endings even when the Windows checkout uses CRLF.
+          git -c core.autocrlf=false archive --format=tar -o apogee.tar HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           wsl.exe -d Ubuntu-24.04 -u root --cd "$env:GITHUB_WORKSPACE" --exec sh -ec 'tar -xOf apogee.tar tests/platform/wsl.sh > /tmp/run-wsl.sh; exec sh /tmp/run-wsl.sh'
           exit $LASTEXITCODE
