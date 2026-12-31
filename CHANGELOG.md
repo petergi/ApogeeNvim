@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 preview
+
+- Added an inline workspace menu while retaining the full-screen default.
+- Show profile counts and starter details alongside Orbit in wide terminals.
+- Keep search and selection when a resize switches the layout.
+- Bundled Lyra 0.2.0 with inline rendering and cancellable reports.
+
 ## 0.1.2 preview
 
 - Pin the initial plugin manager and support signed release verification.

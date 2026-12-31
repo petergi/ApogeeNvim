@@ -35,7 +35,9 @@ with your own trusted Git signing configuration.
 
 ## Manage your setup
 
-Run `apogee menu` to browse actions. The bundled
+Run `apogee menu` for the full-screen menu. Use `apogee menu --inline`
+to choose an action below your terminal prompt. Selecting an action clears
+the inline menu and starts that action in its usual display mode. The bundled
 [Lyra toolkit](vendor/lyra/README.md) provides the menus. Opening a file
 goes straight to Neovim without starting the manager.
 
@@ -49,9 +51,13 @@ goes straight to Neovim without starting the manager.
 | `apogee help` | See available commands |
 
 Press **Shift-o** from the dashboard to open Orbit. Search local profiles
-with **/** or press **i** to browse the starter catalogue.
+with **/** or press **i** to browse the starter catalogue. In terminals
+with at least 100 columns and 14 rows, Orbit shows the selected profile
+or starter beside the list. Narrower windows show the preview below it.
 
-![Orbit starter catalogue](docs/images/orbit.png)
+![Orbit starter catalogue with a preview of the selected project](docs/images/orbit-wide.png)
+
+[See the compact layout](docs/images/orbit.png).
 
 ## Find a tool
 
@@ -97,7 +103,7 @@ separately.
 
 ## Project status
 
-Version 0.1.2 is a preview. The installer has been tested on Apple Silicon
+Version 0.2.0 is a preview. The installer has been tested on Apple Silicon
 macOS and Debian Linux ARM64. WSL2 still needs a native test. See [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).
