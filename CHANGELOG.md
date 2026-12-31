@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0
+
+ApogeeNvim’s first stable release includes the editor, installer and
+profile manager from v0.4.1. Existing keys and profile locations stay
+the same. The stable update channel now resolves to a signed release.
+
+- Explore plugins, Mason tools, keybindings and debugging guides in Neovim.
+- Use Orbit v0.1.0 to switch profiles, keep project defaults and recover
+  removed clones or starters. Lyra v0.2.0 powers the terminal menus.
+- Review the [upgrade and rollback steps](docs/RECOVERY.md) and
+  [tested platforms](tasks/todo.md) before installing.
+
 ## 0.4.1 preview
 
 - Show the running ApogeeNvim version in the upper-right corner of the

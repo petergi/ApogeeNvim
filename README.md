@@ -121,8 +121,17 @@ separately.
 
 ## Project status
 
-Version 0.4.1 is a preview. See the [platform test results](tasks/todo.md)
-for coverage of Homebrew, WSL2 and Linux package managers. Contributors can
+[ApogeeNvim v1.0.0](https://github.com/petergi/ApogeeNvim/releases/tag/v1.0.0)
+is the first stable release. It bundles
+[Orbit v0.1.0](https://github.com/petergi/orbit-nvim/releases/tag/v0.1.0)
+and [Lyra v0.2.0](https://github.com/petergi/lyra-zsh/releases/tag/v0.2.0).
+
+Already using a preview? Run `apogee upgrade --channel stable --check`
+to inspect the target. The [upgrade guide](docs/RECOVERY.md#select-an-update-channel)
+covers verification, switching channels and rollback.
+
+See the [platform test results](tasks/todo.md) for coverage of Homebrew,
+WSL2 and Linux package managers. Contributors can
 [repeat the installation checks](CONTRIBUTING.md#platform-checks) on fresh
 virtual machines. Read the [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and

@@ -65,7 +65,8 @@ These tests install system packages. Keep them on disposable runners.
 
 - [Platform installs](.github/workflows/platforms.yml) runs three checks
   by default. **mac** uses Homebrew on Apple Silicon. **wsl** installs
-  packages on Ubuntu under WSL2. **intel-editor** uses verified upstream
+  packages on Ubuntu under WSL2 and exercises the Orbit manager and menus.
+  **intel-editor** uses verified upstream
   binaries to launch a minimal profile with Mason provisioning paused.
   Select **intel-brew** separately to try the slower Intel source builds.
   That optional job has a two-hour limit.

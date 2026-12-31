@@ -60,4 +60,4 @@ terminal issues, include the Zsh and terminal versions.
 
 Keep sensitive details out of public issues. Remove credentials, private
 paths, repository names and personal data from examples and logs. Revoke
-any exposed credential. The current preview is the focus for fixes.
+any exposed credential. Fixes target the latest stable release.

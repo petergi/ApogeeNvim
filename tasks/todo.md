@@ -1,4 +1,4 @@
-# Preview checklist
+# Release checklist
 
 ## Tested
 
@@ -34,15 +34,16 @@ separately.
 ### macOS
 
 - **Apple Silicon** passed editor and project checks locally. A fresh
-  [Homebrew runner](https://github.com/petergi/ApogeeNvim/actions/runs/52898939754/job/163768712963)
+  [Homebrew runner](https://github.com/petergi/ApogeeNvim/actions/runs/52906397354/job/163793142228)
   installed Neovim, ripgrep, fd and bottom.
-- **Intel macOS** passed a [minimal first launch](https://github.com/petergi/ApogeeNvim/actions/runs/52899782877/job/163771495676)
+- **Intel macOS** passed a [minimal first launch](https://github.com/petergi/ApogeeNvim/actions/runs/52906397354/job/163793142567)
   using the official x86-64 builds of Neovim and ripgrep. The test verified
   plugin startup, the dashboard and the Plugin Explorer shortcut with Mason
   provisioning paused.
   The separate [Intel Homebrew run](https://github.com/petergi/ApogeeNvim/actions/runs/52898939754/job/163768712671)
-  reached its 25-minute limit during the CMake dependency build. Automatic
-  Homebrew installation on Intel remains unverified.
+  reached its 25-minute limit during the CMake dependency build. Use the
+  official binaries for a predictable setup. The [extended Homebrew test](https://github.com/petergi/ApogeeNvim/actions/runs/52903923285/job/163785054167)
+  allows two hours for source builds.
 
 ### Linux and WSL2
 
@@ -51,16 +52,18 @@ separately.
   ImageMagick and Ghostscript. APT offered Neovim 0.10.4. The installer
   correctly left the editor for manual setup.
 - **Fedora 44** passed the DNF installation and launcher checks in a
-  [fresh x86-64 VM](https://github.com/petergi/ApogeeNvim/actions/runs/52899123883/job/163769335573).
+  [fresh x86-64 VM](https://github.com/petergi/ApogeeNvim/actions/runs/52906400285/job/163793153189).
   ARM64 containers also covered Go, Python, document previews, backups,
   first launch and dashboard resizing.
-- **Arch Linux x86-64** passed [the same checks in a fresh VM](https://github.com/petergi/ApogeeNvim/actions/runs/52899123883/job/163769335849).
+- **Arch Linux x86-64** passed [the same checks in a fresh VM](https://github.com/petergi/ApogeeNvim/actions/runs/52906400285/job/163793153576).
   Pacman ran with its standard security settings. An earlier emulated
   container required a workaround for nested system call filtering.
-- **WSL2 x86-64** passed in [Ubuntu 24.04 on a Windows runner](https://github.com/petergi/ApogeeNvim/actions/runs/52899245530/job/163769727488).
+- **WSL2 x86-64** passed in [Ubuntu 24.04 on a Windows runner](https://github.com/petergi/ApogeeNvim/actions/runs/52912399525/job/163812767278).
   The job verified the WSL2 kernel and launched Neovim through Apogee.
   It supplied a verified Neovim 0.13 binary before running the installer.
   APT installed the remaining prerequisites and the selected preview tools.
+  All 18 Orbit tests passed, including workspace menu resizing, profile
+  removal, recovery and rollback.
 
 ## Orbit
 

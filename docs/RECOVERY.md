@@ -64,11 +64,16 @@ address. Use Git's credential helper for private remotes.
 | development | Current commit on the default branch |
 | pinned | Exact version tag or full 40-character commit ID |
 
-Channel selection uses Git tags alone. All `v0.x` tags, including `v0.1.0`,
-and all tags with prerelease suffixes are preview builds. Stable starts
-at `v1.0.0`. Until then, a stable check reports the latest preview and
-leaves your settings unchanged. Inspect that build with
-`apogee upgrade --channel preview --check`.
+Channel selection uses Git tags alone. ApogeeNvim’s first stable tag is
+`v1.0.0`. The stable channel skips all `v0.x` tags and tags with prerelease
+suffixes. A pinned installation stays on its selected revision until you
+change it.
+
+To move from a preview to stable, run `apogee upgrade --channel stable --check`
+and review the source, version and commit. Close your editor, then run
+`apogee upgrade --channel stable` and confirm the switch. If you have
+configured Git to trust the release signer, add `--verify-tag` when applying
+the upgrade. Keep the rescue snapshot ID in case you want to roll back.
 
 Run `apogee update --check` to inspect the selected channel. This requests
 remote references when needed. An exact commit pin is checked during fetch.

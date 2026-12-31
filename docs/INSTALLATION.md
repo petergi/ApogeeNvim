@@ -14,7 +14,7 @@ Line Tools for the compiler. On Linux, check that your package manager
 offers a sufficiently recent Neovim. Each language needs its own runtime.
 
 Check the [platform results](../tasks/todo.md) before choosing automatic
-package installation. Windows without WSL is outside this preview.
+package installation. Native Windows is unsupported. On Windows, use WSL2.
 
 On **Intel Macs**, use the official x86-64 builds of
 [Neovim](https://github.com/neovim/neovim/releases/tag/v0.13.0) and
