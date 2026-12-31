@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 preview
+
+- Pin the initial plugin manager and support signed release verification.
+- Record starter revisions and isolate Git and editor environments.
+- Show effective package consent, validate saved records and check permissions.
+- Check workflow policy, repository history and bundled Lyra 0.1.2 files.
+- Add private reporting guidance and credit the origins of Lyra.
+
 ## 0.1.1 preview
 
 - Bundled Lyra 0.1.1 and switched menu actions to named Zsh functions.

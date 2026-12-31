@@ -29,7 +29,9 @@ project. Side-by-side setup leaves your usual `nvim` command alone.
 First launch downloads plugins, builds parsers and asks Mason for tools.
 The [installation guide](docs/INSTALLATION.md) explains package prompts,
 unattended setup and the optional default-editor integration. You can
-also [bootstrap from a Git source](docs/BOOTSTRAP.md).
+also [bootstrap from a Git source](docs/BOOTSTRAP.md). For release tags,
+use the optional [signature check](docs/BOOTSTRAP.md#verify-a-signed-tag)
+with your own trusted Git signing configuration.
 
 ## Manage your setup
 
@@ -95,7 +97,7 @@ separately.
 
 ## Project status
 
-Version 0.1.1 is a preview. The installer has been tested on Apple Silicon
+Version 0.1.2 is a preview. The installer has been tested on Apple Silicon
 macOS and Debian Linux ARM64. WSL2 still needs a native test. See [known limitations](docs/TROUBLESHOOTING.md#known-limitations),
 [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security](SECURITY.md).
