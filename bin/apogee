@@ -25,14 +25,15 @@ esac
 # Avoid picking up another Neovim profile's tools in a nested terminal.
 default_mason=${XDG_DATA_HOME:-"$HOME/.local/share"}/nvim/mason
 PATH=$(printf '%s\n' "$PATH" | awk -v inherited="${MASON:-$default_mason}/bin" \
-  -v original="$default_mason/bin" 'BEGIN { FS=":" } {
+  -v original="$default_mason/bin" -v parent="${XDG_DATA_HOME:-"$HOME/.local/share"}/${NVIM_APPNAME:-nvim}/mason/bin" \
+  -v own="${XDG_DATA_HOME:-"$HOME/.local/share"}/apogee/mason/bin" 'BEGIN { FS=":" } {
     sep=""
-    for(i=1;i<=NF;i++) if ($i != inherited && $i != original) {
+    for(i=1;i<=NF;i++) if ($i != inherited && $i != original && $i != parent && $i != own) {
       printf "%s%s", sep, $i
       sep=":"
     }
   }')
 export PATH
-unset LAZY MASON MASON_BIN MASON_SHARE MYVIMRC NVIM NVIM_LOG_FILE APOGEE_ORBIT_PROFILE
+unset VIMINIT EXINIT LAZY MASON MASON_BIN MASON_SHARE MYVIMRC NVIM NVIM_LOG_FILE APOGEE_ORBIT_PROFILE
 export NVIM_APPNAME=apogee
 exec nvim "$@"

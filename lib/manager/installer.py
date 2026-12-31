@@ -26,30 +26,13 @@ from common import (
     atomic_write,
     locked,
     read_record,
+    shell_text,
 )
 
 LINKS = {PROFILE: ROOT, LAUNCHER: ROOT / "bin/apogee"}
 RECORD = STATE / "installation.json"
 PREFS = STATE / "preferences.json"
 HOOK = STATE / "shell.sh"
-
-
-def shell_text():
-    # Re-evaluate the active launcher on every invocation so updates and
-    # uninstalls work even in long-lived shells. Never shadow the real binary.
-    return """# Optional ApogeeNvim integration for Bash and Zsh.
-function nvim {
-  if [ "${NVIM_APPNAME+x}" = x ] || [ ! -x "$HOME/.local/bin/apogee" ]; then
-    command nvim "$@"
-  else
-    "$HOME/.local/bin/apogee" orbit launch @default "$@"
-  fi
-}
-function nvims { "$HOME/.local/bin/apogee" orbit pick "$@"; }
-if [ "${APOGEE_CTRL_N:-0}" = 1 ] && [ -n "${ZSH_VERSION:-}" ] && [[ -o interactive ]]; then
-  bindkey -s '^n' 'nvims\\n'
-fi
-"""
 
 
 def journal(action, **details):
@@ -261,16 +244,23 @@ def _commit(cmd, prefs, packages, do_provision):
         provision()
 
 
+def package_mode(prefs, args):
+    # A saved profile cannot authorize unattended package changes.
+    if args.dependencies == "automatic":
+        return "automatic"
+    if prefs["dependencies"] == "assisted" and interactive() and not args.yes:
+        return "assisted"
+    return "manual"
+
+
 def apply(cmd, prefs, commands, args):
     with locked():
         check_links()
         installed = []
         if commands:
-            automatic = args.dependencies == "automatic"
-            if automatic or (
-                prefs["dependencies"] == "assisted" and interactive() and not args.yes
-            ):
-                installed = dependencies.install(commands, automatic, journal)
+            mode = package_mode(prefs, args)
+            if mode != "manual":
+                installed = dependencies.install(commands, mode == "automatic", journal)
             else:
                 print(
                     "Skipping system changes. To automate packages, explicitly select --dependencies automatic."
@@ -417,9 +407,15 @@ def main(cmd, argv):
             "  Mason         ",
             "on startup" if prefs["auto_install"] else "automatic installation paused",
         )
-        print("  Dependencies  ", prefs["dependencies"])
+        print("  Dependencies  ", package_mode(prefs, args), "(this run)")
+        print("  Updates       ", prefs["channel"], prefs["version"])
+        print(
+            "  Backup reminder", prefs["retention"], "snapshots (no automatic deletion)"
+        )
         if (ROOT / "local.lua").exists():
-            print("  Private local.lua preferences take precedence.")
+            print(
+                "  Private local.lua runs at editor startup, including during provisioning."
+            )
         commands = dependencies.review(dependencies.needs(prefs, args.font))
         if args.provision:
             print(

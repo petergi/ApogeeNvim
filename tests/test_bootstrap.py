@@ -16,10 +16,17 @@ cd "$4"
 shift 4
 echo "$1" >> "$HOME/events"
 case "$1" in
+  fetch) for ref do :; done; echo "$ref" >> "$HOME/events" ;;
+  verify-tag) [ -z "${UNTRUSTED:-}" ] || exit 1 ;;
+  for-each-ref) echo "v1.0.0 cccccccccccccccccccccccccccccccccccccccc" ;;
   rev-parse) echo cccccccccccccccccccccccccccccccccccccccc ;;
   checkout)
-    mkdir -p bin lib/manager
-    touch init.lua lib/manager/cli.py bin/apogee
+    mkdir -p bin lib/manager lua vendor/lyra
+    touch init.lua lib/manager/cli.py lib/manager/common.py lib/manager/recovery.py bin/apogee lua/lazy_setup.lua
+    for lib in lyra ui checklist report; do touch "vendor/lyra/$lib.zsh"; done
+    printf '%s' '{"lazy.nvim":{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' > lazy-lock.json
+    chmod +x bin/apogee
+    if [ -n "${OVERRIDE:-}" ]; then touch local.lua; fi
     cat > bin/install <<'STUB'
 #!/bin/sh
 printf '%s\\n' "$@" > "$HOME/arguments"
@@ -87,3 +94,24 @@ class BootstrapTests(unittest.TestCase):
         self.bootstrap("--yes", success=False)
         self.assertTrue(self.dest.is_symlink())
         self.assertFalse(self.events.exists())
+
+    def test_exact_tag_and_signature_before_checkout(self):
+        self.bootstrap("--revision", "v1.0.0", "--verify-tag", "--yes")
+        events = self.events.read_text().splitlines()
+        self.assertIn("refs/tags/v1.0.0:refs/tags/v1.0.0", events)
+        self.assertLess(events.index("verify-tag"), events.index("checkout"))
+
+    def test_unverified_tag_stops_before_checkout(self):
+        self.env["UNTRUSTED"] = "1"
+        self.bootstrap("--revision", "v1.0.0", "--verify-tag", "--yes", success=False)
+        self.assertNotIn("checkout", self.events.read_text())
+        self.assertFalse(self.options.exists())
+
+    def test_reject_private_override_before_run(self):
+        self.env["OVERRIDE"] = "1"
+        self.bootstrap("--yes", success=False)
+        self.assertFalse(self.options.exists())
+
+    def test_signature_check_needs_a_version(self):
+        self.bootstrap("--verify-tag", "--yes", success=False)
+        self.assertFalse(self.dest.exists())

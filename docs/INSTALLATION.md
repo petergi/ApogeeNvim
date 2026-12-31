@@ -17,6 +17,12 @@ The preview has been tested on Apple Silicon macOS and Debian Linux ARM64.
 The package suggestions for Fedora, Arch and WSL need native validation.
 Windows without WSL is outside this preview.
 
+The plan shows the package mode that applies to this run, the update
+channel and the backup reminder. Imported preferences alone never approve
+automatic system package changes. The first launch checks out the
+distribution's pinned lazy.nvim commit if the manager is missing.
+Existing installations keep their current manager.
+
 ## Put the checkout in place
 
 Start with a trusted checkout. Keep it where you want it to live, because

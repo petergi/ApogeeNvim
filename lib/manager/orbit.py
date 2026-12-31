@@ -5,13 +5,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
-from common import CACHE, CONFIG, DATA, ROOT, STATE, Error, atomic_write, read_record
+from common import CACHE, CONFIG, DATA, ROOT, STATE, Error, atomic_write, git, read_record
 
 CATALOGUE = {
     "astro": "AstroNvim/template",
@@ -32,7 +31,12 @@ def _name(value):
 
 
 def _registry():
-    db = read_record(STATE / "orbit.json")
+    return validate_registry(read_record(STATE / "orbit.json"))
+
+
+def validate_registry(db):
+    if not isinstance(db, dict):
+        raise Error("Expected an Orbit registry object.")
     _name(db.setdefault("default", "nvim"))
     for key in ("profiles", "projects"):
         if not isinstance(db.setdefault(key, {}), dict):
@@ -43,6 +47,8 @@ def _registry():
             raise Error("Invalid profile in orbit.json.")
         if record.get("kind") not in ("clone", "catalogue", "custom"):
             raise Error("Unknown profile type in orbit.json.")
+        if record["kind"] != "custom" and "executable" in record:
+            raise Error("Only custom profiles can specify a launcher.")
         if record["kind"] == "custom":
             path = record.get("executable")
             if not isinstance(path, str) or not Path(path).is_absolute() or not path.isprintable():
@@ -286,23 +292,12 @@ def _create(options, db):
         if installing:
             # Retain all resources from the template, without adopting its Git history.
             source = Path(folder) / "source"
-            result = subprocess.run(
-                [
-                    "git",
-                    "-c",
-                    "core.hooksPath=/dev/null",
-                    "clone",
-                    "--quiet",
-                    "--depth=1",
-                    "--",
-                    url,
-                    str(source),
-                ],
-                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-                check=False,
-            )
-            if result.returncode:
-                raise Error("Download failed. No profile was installed.")
+            git(folder, "clone", "--quiet", "--depth=1", "--", url, str(source), protocols="https")
+            commit = git(source, "rev-parse", "--verify", "HEAD", protocols="https")
+            if not re.fullmatch(r"[a-f0-9]{40}", commit):
+                raise Error("Could not identify the starter revision.")
+            record["commit"] = commit
+            print(f"Starter revision {commit}. Review this checkout before launching it.")
             shutil.copytree(source, draft, symlinks=True, ignore=shutil.ignore_patterns(".git"))
             if any(path.is_symlink() for path in draft.rglob("*")):
                 raise Error("This template contains symlinks. Inspect it manually.")

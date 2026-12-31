@@ -188,3 +188,26 @@ exit "${EDITOR_STATUS:-0}" """,
         self.invoke("shell", ok=False)
         self.invoke("uninstall", "--yes", ok=False)
         self.assertEqual(hook.read_text(), "example user edits")
+
+    def test_direct_launch_uses_only_selected_environment(self):
+        self.env.update(
+            VIMINIT="old", EXINIT="old", NVIM_APPNAME="parent", MASON="~/other"
+        )
+        old = self.home / "data/parent/mason/bin"
+        self.env["PATH"] = str(old) + ":" + self.env["PATH"]
+        self.fake(
+            "nvim", 'printf "%s" "${VIMINIT-unset}:${EXINIT-unset}:$NVIM_APPNAME:$PATH"'
+        )
+        output = self.invoke("project")
+        self.assertTrue(output.startswith("unset:unset:apogee:"))
+        self.assertNotIn(str(old), output)
+
+    def test_imported_dependency_policy_does_not_grant_consent(self):
+        profile = self.home / "team.toml"
+        profile.write_text(
+            '[environments]\nenabled=[]\n[dependencies]\nmode="automatic"\n[apogee]\nchannel="preview"\n'
+        )
+        plan = self.invoke("install", "--profile", str(profile), "--dry-run", "--yes")
+        self.assertIn("manual (this run)", plan)
+        self.assertIn("preview", plan)
+        self.assertFalse(self.launcher.exists())

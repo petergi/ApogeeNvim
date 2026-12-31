@@ -20,6 +20,8 @@ from common import (
     Error,
     atomic_write,
     read_record,
+    check_directory,
+    shell_text,
 )
 
 _RECORDS = ("preferences.json", "installation.json", "orbit.json", "shell.sh")
@@ -34,8 +36,8 @@ def _safe(name):
 
 def _directory():
     path = STATE / "backups"
-    if path.is_symlink() or STATE.is_symlink():
-        raise Error("Cannot use a linked backup directory.")
+    check_directory(STATE)
+    check_directory(path)
     return path
 
 
@@ -44,7 +46,9 @@ def _start(label):
         raise Error("Use a short backup label with letters, numbers, dots, underscores or hyphens.")
     now = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     ident = now + "-" + secrets.token_hex(3) + ("-" + label if label else "")
-    directory = _directory() / ident
+    parent = _directory()
+    parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory = parent / ident
     directory.mkdir(mode=0o700, parents=True)
     return directory
 
@@ -57,8 +61,7 @@ def _finish(directory, name, **data):
 
 def _open(ident, name):
     directory = _directory() / _safe(ident)
-    if directory.is_symlink():
-        raise Error("A backup directory cannot be a symbolic link.")
+    check_directory(directory)
     data = read_record(directory / "snapshot.json")
     if data.get("schema") != 1 or data.get("profile") != name:
         raise Error("Missing snapshot or profile mismatch. Check the backup list.")
@@ -161,6 +164,41 @@ def _is_link(value):
     return isinstance(value, dict) and isinstance(value.get("link"), str) and bool(value["link"])
 
 
+def _validate_records(records, root):
+    # Reuse the live parsers before publishing any snapshot file.
+    import environments
+    import orbit
+
+    for key, text in records.items():
+        if text is None:
+            continue
+        if not isinstance(text, str):
+            raise Error("Invalid file entry in snapshot.")
+        if key == "shell.sh":
+            if text != shell_text():
+                raise Error("Unrecognized shell helper in snapshot.")
+            continue
+        try:
+            item = json.loads(text)
+        except ValueError as exc:
+            raise Error(f"Invalid snapshot record for {key}.") from exc
+        if not isinstance(item, dict):
+            raise Error(f"Expected a snapshot object for {key}.")
+        if key == "preferences.json":
+            environments.validate(item)
+        elif key == "orbit.json":
+            orbit.validate_registry(item)
+        elif key == "installation.json" and (
+            item.get("root") != str(root)
+            or item.get("config") != str(PROFILE)
+            or item.get("launcher") != str(LAUNCHER)
+            or item.get("mode") not in ("default", "side-by-side")
+            or not isinstance(item.get("packages"), list)
+            or not all(isinstance(name, str) for name in item["packages"])
+        ):
+            raise Error("Installation record does not match the saved checkout and profile.")
+
+
 def _validate(data):
     if not {"root", "config", "launcher", "local", "state"} <= data.keys():
         raise Error("Incomplete installation snapshot.")
@@ -172,9 +210,7 @@ def _validate(data):
         raise Error("Invalid private preference file in snapshot.")
     if not isinstance(data["state"], dict) or set(data["state"]) != set(_RECORDS):
         raise Error("Invalid state record in snapshot.")
-    for item in data["state"].values():
-        if item is not None and not isinstance(item, str):
-            raise Error("Invalid file entry in snapshot.")
+    _validate_records(data["state"], root)
     for path, item, target in (
         (PROFILE, data["config"], root),
         (LAUNCHER, data["launcher"], root / "bin/apogee"),

@@ -162,6 +162,8 @@ printf '%s\\n' "${NVIM_APPNAME-unset}" "${APOGEE_ORBIT_PROFILE-unset}" "$@"
     def test_install_template_uses_only_catalogue_and_disallows_symlinks(self):
         git = self.tools / "git"
         git.write_text("""#!/bin/sh
+[ "$GIT_ALLOW_PROTOCOL" = https ] || exit 2
+if [ "$3" = rev-parse ]; then echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; exit; fi
 for destination do :; done
 mkdir -p "$destination/.git" || exit 1
 printf '%s\\n' '-- fake starter' > "$destination/init.lua"
@@ -170,6 +172,8 @@ if [ -n "$LINK" ]; then ln -s / "$destination/bad"; fi
         git.chmod(0o755)
         self.cli("install", "unknown", "--yes", ok=False)
         self.cli("install", "kickstart", "--yes")
+        db = json.loads((self.state / "apogee/manager/orbit.json").read_text())
+        self.assertEqual(db["profiles"]["kickstart"]["commit"], "a" * 40)
         self.assertFalse((self.config / "kickstart" / ".git").exists())
         self.assertEqual(self.cli("launch", "kickstart"), "kickstart\nunset")
         self.env["LINK"] = "1"

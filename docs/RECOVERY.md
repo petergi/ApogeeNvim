@@ -70,6 +70,13 @@ Run `apogee update --check` to inspect the selected channel. This requests
 remote references when needed. An exact commit pin is checked during fetch.
 A source with no release tags cannot supply a stable or preview release.
 
+For a version tag, include `--verify-tag` on the command that applies
+the update to require [signature verification](BOOTSTRAP.md#verify-a-signed-tag).
+A preview with `--check` only resolves the candidate. Repeat the verification
+flag each time you install an update. The verification policy is not saved
+in portable profiles. A tag is resolved again on each request. Pin a full
+commit ID when you want a fixed revision instead.
+
 Use `apogee upgrade` with `--channel` to change streams. For a pin, pass
 `--version` with the revision. Add `--check` to preview the candidate
 without making changes. To apply that change, repeat the

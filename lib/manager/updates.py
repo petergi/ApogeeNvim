@@ -4,41 +4,16 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import environments
 import recovery
-from common import DATA, ROOT, Error
+from common import DATA, ROOT, Error, check_directory, git as _git
 
 _TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z0-9][A-Za-z0-9.-]*))?")
 _COMMIT = re.compile("[0-9a-fA-F]{40}")
-
-
-def _git(cwd, *args, optional=False):
-    # Avoid writing to an unrelated repository when called from a Git hook.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="https:ssh:file")
-    try:
-        result = subprocess.run(
-            ["git", "-c", "core.hooksPath=/dev/null", *args],
-            cwd=cwd,
-            env=env,
-            check=False,
-            text=True,
-            capture_output=True,
-            timeout=120,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise Error("Git timed out. Check the release source and retry.") from exc
-    if result.returncode:
-        if optional:
-            return ""
-        # Git stderr can include remote credentials.
-        raise Error(f"Git {args[0]} failed. Check the source, permissions and requested revision.")
-    return result.stdout.strip()
 
 
 def _source(value):
@@ -117,17 +92,25 @@ def _target(source, channel, version):
     return tag, refs.get(ref + "^{}", refs[ref])
 
 
-def _stage(source, sha):
+def _stage(source, sha, tag=None, verify=False):
     folder = DATA / "apogee/releases"
-    if folder.is_symlink():
-        raise Error("Refusing a symlinked release directory.")
+    check_directory(folder)
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     root = Path(tempfile.mkdtemp(prefix=sha[:12] + "-", dir=str(folder)))
     _git(root, "init", "--quiet")
     _git(root, "remote", "add", "origin", source)
-    _git(root, "fetch", "--quiet", "--no-tags", "--depth=1", "origin", sha)
+    ref = f"refs/tags/{tag}" if tag else None
+    _git(root, "fetch", "--quiet", "--no-tags", "--depth=1", "origin", f"{ref}:{ref}" if ref else sha)
     if _git(root, "rev-parse", "FETCH_HEAD^{commit}") != sha:
         raise Error("The fetched revision does not match the requested release.")
+    if verify:
+        if not ref or _git(root, "cat-file", "-t", ref) != "tag":
+            raise Error("Verification requires an annotated, signed release tag.")
+        _git(root, "verify-tag", ref)
+        identity = _git(root, "for-each-ref", "--format=%(tag) %(object)", ref)
+        if identity != f"{tag} {sha}":
+            raise Error("The signed tag does not identify this release and commit.")
+        print("Git verified the signed release tag using your configured trust settings.")
     _git(root, "checkout", "--quiet", "--detach", sha)
     required = (
         "init.lua",
@@ -138,14 +121,22 @@ def _stage(source, sha):
         "lib/manager/recovery.py",
         "lib/manager/common.py",
         "lua/lazy_setup.lua",
+        "vendor/lyra/lyra.zsh",
+        "vendor/lyra/ui.zsh",
+        "vendor/lyra/checklist.zsh",
+        "vendor/lyra/report.zsh",
     )
     for key in required:
         path = root / key
         if not path.is_file() or path.resolve() != root.resolve() / key:
             raise Error(f"Not a complete ApogeeNvim release. Check {key}.")
-    if os.path.lexists(root / "local.lua") or not os.access(root / "bin/apogee", os.X_OK):
+    if os.path.lexists(root / "local.lua") or not all(
+        os.access(root / "bin" / f, os.X_OK) for f in ("install", "apogee")
+    ):
         raise Error("The release contains a private override or a non-executable launcher.")
-    if not isinstance(json.loads((root / "lazy-lock.json").read_text(encoding="utf-8")), dict):
+    lock = json.loads((root / "lazy-lock.json").read_text(encoding="utf-8"))
+    pin = lock.get("lazy.nvim") if isinstance(lock, dict) else None
+    if not isinstance(pin, dict) or not _COMMIT.fullmatch(str(pin.get("commit", ""))):
         raise Error("Invalid plugin lockfile.")
     return root
 
@@ -154,6 +145,9 @@ def main(argv):
     p = argparse.ArgumentParser(prog="apogee " + argv[0])
     p.add_argument("--channel", choices=environments.CHANNELS, help="Select the target release stream")
     p.add_argument("--version", help="Pin a vX.Y.Z tag or full commit ID")
+    p.add_argument(
+        "--verify-tag", action="store_true", help="Require a release tag signed by a signer trusted by Git"
+    )
     p.add_argument("--source", help="Trusted Git origin URL or local repository directory")
     p.add_argument("--check", "--dry-run", action="store_true", help="Show the candidate without switching")
     p.add_argument("--yes", "-y", action="store_true", help="Confirm installation of the displayed release")
@@ -176,9 +170,15 @@ def main(argv):
             raise
         print(exc)
         return 0
+    tag = ref if _TAG.fullmatch(ref) else None
+    if args.verify_tag and not tag:
+        raise Error("--verify-tag requires a version tag, not a branch or commit ID.")
+    print(f"Source {source}")
+    if args.verify_tag:
+        print("Signed tag required before checkout. Looking up a version does not verify it.")
     current = _git(ROOT, "rev-parse", "--verify", "HEAD", optional=True)
     print(f"Channel {prefs['channel']}   Target {ref}   Commit {sha}")
-    if current == sha and old == prefs and not args.source:
+    if current == sha and old == prefs and not args.source and not args.verify_tag:
         print("Already current.")
         return 0
     print("The checkout will stay in place. The two managed links will point to a new checkout.")
@@ -186,7 +186,7 @@ def main(argv):
         return 0
     before = recovery.snapshot("before-update")
     print(f"Rescue snapshot {before}")
-    fresh = _stage(source, sha)
+    fresh = _stage(source, sha, tag, args.verify_tag)
     recovery.activate_release(fresh, prefs)
     print(f"Installed {ref} in {fresh}. Restart ApogeeNvim. Restore with apogee rollback {before}.")
     return 0

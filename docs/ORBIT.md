@@ -135,3 +135,10 @@ Installed plugins, caches and external programs have their own lifecycles.
 
 Keep backups private. Like your configuration, they may contain sensitive
 information. See [security and privacy](../SECURITY.md).
+
+## Starter provenance
+
+Orbit prints the exact commit downloaded from a catalogue repository
+and records it in the profile's `commit` field in `orbit.json`. The
+copy has no Git history. Inspect the starter before running it. A saved
+commit identifies the original download, not later edits.

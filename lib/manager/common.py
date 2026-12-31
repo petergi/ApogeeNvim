@@ -3,6 +3,7 @@
 import fcntl
 import json
 import os
+import subprocess
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -64,8 +65,7 @@ def read_record(path: Path) -> dict:
 @contextmanager
 def locked():
     """Hold an advisory lock for management operations, never for editing."""
-    if STATE.is_symlink():
-        raise Error(f"Unexpected symbolic link at {STATE}")
+    check_directory(STATE)
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd = os.open(STATE / "write.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "r+") as handle:
@@ -74,3 +74,60 @@ def locked():
         except BlockingIOError as exc:
             raise Error("Another ApogeeNvim management command is running.") from exc
         yield
+
+
+def git(cwd, *args, optional=False, protocols="https:ssh:file"):
+    # Avoid writing to an unrelated repository when called from a Git hook.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL=protocols)
+    try:
+        result = subprocess.run(
+            ["git", "-c", "core.hooksPath=/dev/null", *args],
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            env=env,
+            check=False,
+            text=True,
+            capture_output=True,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise Error("Git timed out. Check the release source and retry.") from exc
+    if result.returncode:
+        if optional:
+            return ""
+        # Git stderr can include remote credentials.
+        raise Error(
+            f"Git {args[0]} failed. Check the source, permissions and requested revision."
+        )
+    return result.stdout.strip()
+
+
+def check_directory(path: Path) -> None:
+    """A manager directory must belong to this user and exclude other writers."""
+    if path.is_symlink():
+        raise Error(f"Unexpected symbolic link at {path}")
+    if path.exists():
+        info = path.stat()
+        if not path.is_dir() or info.st_uid != os.geteuid() or info.st_mode & 0o022:
+            raise Error(
+                f"Use a directory you own without group or public write access at {path}"
+            )
+
+
+def shell_text():
+    # Re-evaluate the active launcher on every invocation so updates and
+    # uninstalls work even in long-lived shells. Never shadow the real binary.
+    return """# Optional ApogeeNvim integration for Bash and Zsh.
+function nvim {
+  if [ "${NVIM_APPNAME+x}" = x ] || [ ! -x "$HOME/.local/bin/apogee" ]; then
+    command nvim "$@"
+  else
+    "$HOME/.local/bin/apogee" orbit launch @default "$@"
+  fi
+}
+function nvims { "$HOME/.local/bin/apogee" orbit pick "$@"; }
+if [ "${APOGEE_CTRL_N:-0}" = 1 ] && [ -n "${ZSH_VERSION:-}" ] && [[ -o interactive ]]; then
+  bindkey -s '^n' 'nvims\\n'
+fi
+"""

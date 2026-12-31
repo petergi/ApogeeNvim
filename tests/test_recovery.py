@@ -27,11 +27,16 @@ def make_checkout(root):
         "lib/manager/recovery.py",
         "lua/lazy_setup.lua",
         "lazy-lock.json",
+        "vendor/lyra/lyra.zsh",
+        "vendor/lyra/ui.zsh",
+        "vendor/lyra/checklist.zsh",
+        "vendor/lyra/report.zsh",
     ):
         file = root / key
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text("{}" if key.endswith(".json") else "")
+        file.write_text(json.dumps({"lazy.nvim": {"commit": "a" * 40}}) if key.endswith(".json") else "")
     (root / "bin/apogee").chmod(0o755)
+    (root / "bin/install").chmod(0o755)
 
 
 class RecoveryTests(unittest.TestCase):
@@ -269,3 +274,45 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.profile.resolve(), self.root.resolve())
         self.assertEqual(env.load()["enabled"], [])
         self.assertFalse((self.state / "installation.json").exists())
+
+    def test_reject_unverified_release_before_checkout(self):
+        sha = "a" * 40
+
+        def git(cwd, cmd, *args):
+            if cmd == "rev-parse":
+                return sha
+            if cmd == "cat-file":
+                return "tag"
+            if cmd == "verify-tag":
+                raise Error("Not trusted")
+            self.assertNotEqual(cmd, "checkout")
+            return ""
+
+        with patch.object(updates, "_git", side_effect=git), self.assertRaisesRegex(Error, "Not trusted"):
+            updates._stage("source", sha, "v1.0.0", True)
+        self.assertFalse(self.profile.exists())
+
+    def test_snapshot_records_checked_before_writes(self):
+        self.install()
+        saved = recovery._capture()
+        invalid = {
+            "shell.sh": "# unrecognized shell helper",
+            "preferences.json": json.dumps({"enabled": ["unknown"]}),
+            "installation.json": json.dumps({"mode": "other"}),
+            "orbit.json": json.dumps(
+                {"profiles": {"trial": {"kind": "clone", "executable": "/unavailable"}}}
+            ),
+        }
+        for name, item in invalid.items():
+            with self.subTest(name=name), patch.object(recovery, "_put") as put:
+                record = dict(saved, state={**saved["state"], name: item})
+                with self.assertRaises(Error):
+                    recovery._apply(record, saved)
+                put.assert_not_called()
+
+    def test_snapshot_directory_excludes_other_writers(self):
+        self.state.mkdir(exist_ok=True)
+        self.state.chmod(0o777)
+        with self.assertRaises(Error):
+            recovery.snapshot("test")
+        self.assertFalse((self.state / "backups").exists())

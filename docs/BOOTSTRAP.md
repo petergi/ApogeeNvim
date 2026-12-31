@@ -42,3 +42,21 @@ download also leaves its directory in place. Choose another empty
 destination for a fresh attempt.
 
 See [updates and recovery](RECOVERY.md) for later changes.
+
+## Verify a signed tag
+
+Use `--verify-tag` with an explicit version tag to require Git signature
+verification before checkout. This requires a trusted local Git setup.
+For SSH signatures, configure [Git’s allowed signers file](https://git-scm.com/docs/git-config#Documentation/git-config.txt-gpgsshallowedSignersFile)
+with the publisher you trust. Verify the signing identity independently.
+A signature from any signer your Git configuration trusts can pass.
+Do not obtain a trust list from the checkout you are about to verify.
+
+Verification checks the signature, the signed tag name and the target
+commit. A missing, unsigned, untrusted or mismatched tag stops setup.
+Omitting this flag preserves the original workflow. A branch or a raw
+commit ID cannot be used with this flag.
+
+Run the installer as your regular user. A downloaded checkout can execute
+code during installation. Signature checks establish the signer, not the
+safety of the code or of subsequent dependencies.

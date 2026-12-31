@@ -5,7 +5,7 @@ set -eu
 usage() {
   cat <<'HELP'
 Usage: bootstrap --source REPOSITORY [--dest NEW_DIRECTORY]
-                 [--revision TAG_OR_FULL_SHA] [--dry-run] [--yes]
+                 [--revision TAG_OR_FULL_SHA] [--verify-tag] [--dry-run] [--yes]
                  [-- INSTALLER_OPTIONS...]
 
 Use a trusted local Git directory, HTTPS URL or git@host:path.
@@ -28,6 +28,7 @@ homebrew_help() {
 source_repo=
 dest=${XDG_DATA_HOME:-"$HOME/.local/share"}/apogee/source
 revision=HEAD
+verify=false
 dry=false
 yes=false
 while [ "$#" -gt 0 ]; do
@@ -40,6 +41,7 @@ while [ "$#" -gt 0 ]; do
         --revision) revision=$2 ;;
       esac
       shift 2 ;;
+    --verify-tag) verify=true; shift ;;
     --dry-run) dry=true; shift ;;
     --yes) yes=true; shift ;;
     --homebrew) homebrew_help; exit 0 ;;
@@ -66,6 +68,10 @@ if [ "$revision" != HEAD ]; then
     fail 'Use a vX.Y.Z tag or a full 40-character commit ID.'
 fi
 
+if "$verify"; then
+  case "$revision" in v*) ;; *) fail '--verify-tag requires a version tag.' ;; esac
+  printf '%s\n' 'Signed tag required. Git will use your configured trust settings.'
+fi
 if [ "$(uname -s)" = Darwin ] && ! command -v brew >/dev/null 2>&1; then
   printf '%s\n' 'Optional Homebrew setup instructions are available with --homebrew.'
 fi
@@ -92,20 +98,60 @@ old_umask=$(umask)
 umask 077
 mkdir -p "$(dirname "$dest")"
 mkdir "$dest" || fail 'Could not reserve a fresh destination.'
-checkout_git() { GIT_ALLOW_PROTOCOL=https:ssh:file git -c core.hooksPath=/dev/null -C "$dest" "$@"; }
+checkout_git() {
+  # Keep stdin for consent. Git diagnostics may include private remote details.
+  python3 -I -S -B -c '
+import os, subprocess, sys
+env = {k:v for k,v in os.environ.items() if not k.startswith("GIT_")}
+env.update(GIT_ALLOW_PROTOCOL="https:ssh:file", GIT_TERMINAL_PROMPT="0")
+try:
+    result = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-C", *sys.argv[1:]],
+        env=env, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+except subprocess.TimeoutExpired:
+    sys.exit("Git timed out.")
+if result.returncode:
+    sys.exit("Git " + sys.argv[2] + " failed. Check source, revision and Git trust settings.")
+' "$dest" "$@"
+}
 checkout_git init --quiet
 checkout_git remote add origin "$source_repo"
-checkout_git fetch --quiet --depth=1 --no-tags origin "$revision"
+ref=$revision
+case "$revision" in v*) ref="refs/tags/$revision:refs/tags/$revision" ;; esac
+checkout_git fetch --quiet --depth=1 --no-tags origin "$ref"
 commit=$(checkout_git rev-parse --verify 'FETCH_HEAD^{commit}')
 case "$revision" in
   HEAD|v*) ;;
   *) [ "$commit" = "$(printf '%s' "$revision" | tr 'A-F' 'a-f')" ] || fail 'Commit ID mismatch.' ;;
 esac
+if "$verify"; then
+  tag="refs/tags/$revision"
+  checkout_git verify-tag "$tag"
+  identity=$(checkout_git for-each-ref --format='%(tag) %(object)' "$tag")
+  [ "$identity" = "$revision $commit" ] || fail 'The signed tag must identify this release and commit.'
+  printf '%s\n' 'Git verified the signed release tag using your configured trust settings.'
+fi
 checkout_git checkout --quiet --detach "$commit"
-for file in bin bin/install bin/apogee init.lua lib lib/manager lib/manager/cli.py; do
-  if [ ! -e "$dest/$file" ] || [ -L "$dest/$file" ]; then fail "Incomplete checkout. Review $dest."; fi
+for dir in bin lib lib/manager lua vendor vendor/lyra; do
+  [ -d "$dest/$dir" ] && [ ! -L "$dest/$dir" ] || fail 'Incomplete release directory.'
 done
-if [ ! -f "$dest/bin/install" ] || [ ! -x "$dest/bin/install" ]; then fail 'Missing executable installer.'; fi
+for file in bin/install bin/apogee init.lua lazy-lock.json lua/lazy_setup.lua \
+    lib/manager/cli.py lib/manager/common.py lib/manager/recovery.py \
+    vendor/lyra/lyra.zsh vendor/lyra/ui.zsh vendor/lyra/checklist.zsh vendor/lyra/report.zsh; do
+  [ -f "$dest/$file" ] && [ ! -L "$dest/$file" ] || fail "Incomplete release. Check $file."
+done
+[ -x "$dest/bin/install" ] && [ -x "$dest/bin/apogee" ] || fail 'Missing executable launchers.'
+[ ! -e "$dest/local.lua" ] && [ ! -L "$dest/local.lua" ] || fail 'Unexpected private override.'
+python3 -I -S -B -c '
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as stream:
+        pin = json.load(stream)["lazy.nvim"]["commit"]
+    if isinstance(pin, str) and len(pin) == 40 and all(c in "0123456789abcdef" for c in pin):
+        sys.exit(0)
+except (KeyError, ValueError, TypeError, OSError):
+    pass
+sys.exit("Invalid lazy.nvim pin in the release lockfile.")
+' "$dest/lazy-lock.json"
 printf 'Fetched    %s\n' "$commit"
 if ! "$yes"; then
   [ -t 0 ] || fail 'To run the reviewed installer, start bin/install from the checkout in a terminal.'
