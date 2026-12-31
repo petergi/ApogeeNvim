@@ -10,29 +10,47 @@ local logo = {
 }
 
 -- Resolve the running profile's versions only when the dashboard is drawn.
-local function header()
+local function header(view)
+  -- Snacks resolves this section on every resize. Leave room for the fold
+  -- column on the left and keep the shortcut column inside the window.
+  local width = math.max(1, vim.api.nvim_win_get_width(view.win) - 2)
+  view.opts.width = math.min(60, width)
   local file = vim.fs.joinpath(vim.fn.stdpath "config", "VERSION")
   local ok, lines = pcall(vim.fn.readfile, file, "", 1)
   local version = ok and vim.trim(lines[1] or "") or ""
   local apogee = version ~= "" and "v" .. version or "unknown"
   local astro = require("astronvim").version() or "unknown"
 
-  -- Snacks centers each row independently. Keep the same width across the
-  -- slanted letters and balance the version on the middle row with a left inset.
-  local rows = vim.tbl_map(function(line) return line .. (" "):rep(#logo[1] - #line) end, logo)
-  rows[3] = (" "):rep(#apogee) .. rows[3]
-  return {
-    align = "center",
-    padding = 1,
+  local text
+  if width >= #logo[1] + 2 * #apogee then
+    -- Snacks centers each row independently. Balance the version on the
+    -- middle row with a left inset so the strokes of the logo stay aligned.
+    local rows = vim.tbl_map(function(line) return line .. (" "):rep(#logo[1] - #line) end, logo)
+    rows[3] = (" "):rep(#apogee) .. rows[3]
     text = {
       { table.concat(rows, "\n", 1, 3), hl = "header" },
       { apogee, hl = "Comment" },
-      { "\n" .. table.concat(rows, "\n", 4) .. "\nNvim ", hl = "header" },
-      { "v" .. tostring(vim.version()), hl = "Comment" },
-      { "  ·  AstroNvim ", hl = "header" },
-      { astro, hl = "Comment" },
-    },
-  }
+      { "\n" .. table.concat(rows, "\n", 4), hl = "header" },
+    }
+  else
+    text = { { "ApogeeNvim ", hl = "header" }, { apogee, hl = "Comment" } }
+  end
+  local nvim = "v" .. tostring(vim.version())
+  local separator = #nvim + #astro + 20 <= width and "  ·  " or "\n"
+  vim.list_extend(text, {
+    { "\nNvim ", hl = "header" },
+    { nvim, hl = "Comment" },
+    { separator .. "AstroNvim ", hl = "header" },
+    { astro, hl = "Comment" },
+  })
+  return { align = "center", padding = 1, text = text }
+end
+
+local function startup(view)
+  if view.opts.width >= 44 then return { section = "startup" } end
+  local stats = require("lazy").stats()
+  local text = ("%d/%d plugins · %.0fms"):format(stats.loaded, stats.count, stats.startuptime)
+  return { align = "center", text = { { text, hl = "footer" } } }
 end
 
 local entries = {
@@ -86,6 +104,7 @@ return {
       -- Make room for all the tools in a 24-line terminal.
       for i, section in ipairs(dashboard.sections) do
         if section.section == "header" then dashboard.sections[i] = header end
+        if section.section == "startup" then dashboard.sections[i] = startup end
         if section.section == "keys" then
           section.gap, section.padding = 0, 1
         end

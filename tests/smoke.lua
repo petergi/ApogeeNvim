@@ -45,10 +45,23 @@ local function check()
 
   local dashboard = require("snacks").dashboard()
   local apogee = vim.trim(vim.fn.readfile(root .. "/VERSION")[1])
-  local lines = vim.api.nvim_buf_get_lines(dashboard.buf, 0, -1, false)
-  local versions = ("Nvim v%s  ·  AstroNvim %s"):format(tostring(vim.version()), require("astronvim").version())
-  assert(table.concat(lines, "\n"):find("  v" .. apogee, 1, true), "Missing ApogeeNvim version")
-  assert(vim.tbl_contains(vim.tbl_map(vim.trim, lines), versions), "Missing editor versions")
+  local nvim = "Nvim v" .. tostring(vim.version())
+  local astro = "AstroNvim " .. require("astronvim").version()
+  local width = vim.api.nvim_win_get_width(dashboard.win)
+  for _, columns in ipairs { 60, 40, 32, width } do
+    vim.api.nvim_win_set_width(dashboard.win, columns)
+    dashboard:update()
+    local lines = vim.api.nvim_buf_get_lines(dashboard.buf, 0, -1, false)
+    local screen = table.concat(lines, "\n")
+    assert(screen:find("v" .. apogee, 1, true), "Missing ApogeeNvim version")
+    assert(screen:find(nvim, 1, true) and screen:find(astro, 1, true), "Missing editor versions")
+    assert(screen:find "Plugin explorer +p", "Missing dashboard shortcut")
+    assert(screen:find "plugins" and screen:find "ms", "Missing startup time")
+    local visible = columns - vim.fn.getwininfo(dashboard.win)[1].textoff
+    for _, line in ipairs(lines) do
+      assert(vim.api.nvim_strwidth(line) <= visible, "Clipped dashboard row at " .. columns .. " columns: " .. line)
+    end
+  end
   print(("Verified %d plugin entries, %d installed tools and four language guides"):format(#entries, #tools))
 end
 
